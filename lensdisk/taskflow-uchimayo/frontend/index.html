@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Login & Register | Kelompok Uchimayo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <section class="auth-hero">
+      <div>
+        <div class="hero-badge">CAK3EAB3 • Kelompok Uchimayo • IF-12-05</div>
+      </div>
+      <div class="hero-content">
+        <h1>Kelola proyek & tugas tim dalam satu tempat.</h1>
+        <p>
+          <strong>TaskFlow</strong> adalah aplikasi web manajemen tugas berbasis tim yang dibangun untuk tugas mata kuliah Komputasi Awan dan Terdistribusi (Tugas 9–12), menggunakan komunikasi HTTP dan penyimpanan JSON/DICT tanpa database.
+        </p>
+        <div class="hero-features">
+          <div class="hero-feature"><span>✓</span> CRUD lengkap untuk entitas User, Project, dan Task</div>
+          <div class="hero-feature"><span>✓</span> REST API Backend (Flask JSON/DICT) + Responsive Frontend</div>
+          <div class="hero-feature"><span>✓</span> Halaman khusus profil anggota Kelompok Uchimayo</div>
+        </div>
+      </div>
+      <div style="font-size: 13px; opacity: 0.8;">
+        <a href="team.html" style="color: #fff; text-decoration: underline;">Lihat Profil Anggota Kelompok →</a>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <a href="index.html" class="brand">
+          <span class="brand-icon">T</span>
+          <span class="brand-text">TaskFlow</span>
+        </a>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="tabLogin">Login</button>
+          <button type="button" class="auth-tab" id="tabRegister">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm">
+          <h2>Login to TaskFlow</h2>
+          <p class="auth-sub">Masuk untuk mengelola proyek & tugas tim Anda.</p>
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input class="input" id="loginEmail" type="email" value="nabella@uchimayo.id" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input class="input" id="loginPassword" type="password" value="password123" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Login</button>
+          <p style="text-align:center; font-size:13px; color:var(--muted); margin-top:14px;">
+            Belum punya akun? <a href="#" id="toRegister">Register di sini</a>
+          </p>
+          <div class="demo-hint">
+            <strong>Akun Demo:</strong> <code>nabella@uchimayo.id</code> / <code>password123</code><br />
+            <a href="team.html">→ Lihat Profil Anggota Kelompok</a>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" style="display:none;">
+          <h2>Create Account</h2>
+          <p class="auth-sub">Bergabung ke ruang kerja tim TaskFlow.</p>
+          <div class="form-group">
+            <label for="regName">Nama Lengkap</label>
+            <input class="input" id="regName" type="text" placeholder="Masukkan nama lengkap" required />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input class="input" id="regEmail" type="email" placeholder="nama@uchimayo.id" required />
+          </div>
+          <div class="form-group">
+            <label for="regRole">Peran</label>
+            <input class="input" id="regRole" type="text" placeholder="mis. Frontend Developer" value="Member" />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input class="input" id="regPassword" type="password" placeholder="Buat password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Register</button>
+          <p style="text-align:center; font-size:13px; color:var(--muted); margin-top:14px;">
+            Sudah punya akun? <a href="#" id="toLogin">Login di sini</a>
+          </p>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+  <script>
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    function showTab(mode) {
+      const isLogin = mode === 'login';
+      tabLogin.classList.toggle('active', isLogin);
+      tabRegister.classList.toggle('active', !isLogin);
+      loginForm.style.display = isLogin ? 'block' : 'none';
+      registerForm.style.display = isLogin ? 'none' : 'block';
+    }
+
+    tabLogin.onclick = () => showTab('login');
+    tabRegister.onclick = () => showTab('register');
+    document.getElementById('toRegister').onclick = (e) => { e.preventDefault(); showTab('register'); };
+    document.getElementById('toLogin').onclick = (e) => { e.preventDefault(); showTab('login'); };
+
+    if (getSessionUser()) {
+      window.location.href = 'dashboard.html';
+    }
+
+    loginForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const user = await TaskFlowAPI.login(
+          document.getElementById('loginEmail').value,
+          document.getElementById('loginPassword').value
+        );
+        setSessionUser(user);
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    registerForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const user = await TaskFlowAPI.register({
+          name: document.getElementById('regName').value,
+          email: document.getElementById('regEmail').value,
+          role: document.getElementById('regRole').value,
+          password: document.getElementById('regPassword').value,
+        });
+        setSessionUser(user);
+        showToast('Akun berhasil dibuat!');
+        setTimeout(() => (window.location.href = 'dashboard.html'), 400);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+  </script>
+</body>
+</html>

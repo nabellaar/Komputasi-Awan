@@ -1,0 +1,3739 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiskLens — macOS Storage & System Analyzer</title>
+  <style>
+    :root {
+      --bg-app: #111113;
+      --bg-titlebar: #161619;
+      --bg-sidebar: #18181b;
+      --bg-card: #1f1f24;
+      --bg-hover: #27272d;
+      --border: #2a2a31;
+      --border-strong: #3a3a44;
+
+      --text: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+
+      --pink: #f43f5e;
+      --accent: #3b82f6;
+
+      --cat-video: #e11d48;
+      --cat-audio: #d97706;
+      --cat-image: #059669;
+      --cat-archive: #7c3aed;
+      --cat-code: #2563eb;
+      --cat-doc: #0891b2;
+      --cat-other: #52525b;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Titlebar */
+    .titlebar {
+      height: 46px;
+      padding: 0 14px;
+      background: var(--bg-titlebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .titlebar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .traffic-lights { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .tl { width: 11px; height: 11px; border-radius: 50%; }
+    .tl-red { background: #ff5f57; }
+    .tl-yellow { background: #febc2e; }
+    .tl-green { background: #28c840; }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .app-brand svg { width: 17px; height: 17px; color: var(--pink); }
+    .nav-divider { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; }
+
+    .btn-back {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .btn-back:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+    .btn-back:disabled { opacity: 0.35; cursor: default; }
+
+    .breadcrumbs {
+      display: flex; align-items: center; gap: 3px;
+      overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+    }
+    .breadcrumbs::-webkit-scrollbar { display: none; }
+    .crumb {
+      background: transparent; border: none; color: var(--text-secondary);
+      font-family: inherit; font-size: 12.5px; padding: 3px 6px; border-radius: 5px; cursor: pointer;
+    }
+    .crumb:hover { background: var(--bg-hover); color: var(--text); }
+    .crumb.active { color: var(--text); font-weight: 600; cursor: default; }
+    .crumb-sep { color: var(--text-muted); font-size: 12px; user-select: none; }
+
+    .titlebar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .local-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-muted); }
+    .local-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+    }
+    .seg-btn {
+      height: 24px; padding: 0 11px; border: none; border-radius: 5px;
+      background: transparent; color: var(--text-secondary);
+      font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active { background: var(--bg-hover); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+
+    /* Scan Bar */
+    .scan-bar {
+      display: none; align-items: center; gap: 8px; padding: 6px 14px;
+      background: rgba(59, 130, 246, 0.12); border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd; font-size: 12px; flex-shrink: 0;
+    }
+    .scan-bar.active { display: flex; }
+    .spinner {
+      width: 12px; height: 12px;
+      border: 2px solid rgba(147, 197, 253, 0.3); border-top-color: #60a5fa;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-cancel-scan {
+      margin-left: auto; height: 22px; padding: 0 9px; border-radius: 5px;
+      border: 1px solid rgba(147, 197, 253, 0.35); background: rgba(59, 130, 246, 0.15);
+      color: #bfdbfe; font-size: 11px; font-family: inherit; cursor: pointer;
+    }
+    .btn-cancel-scan:hover { background: rgba(59, 130, 246, 0.28); color: #fff; }
+
+    /* App Shell */
+    .app-shell { flex: 1; display: flex; min-height: 0; }
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 268px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    /* 5 Mode Tabs: Storage | Apps | Dev | System | iPhone */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .mode-tab {
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .mode-tab:hover { color: var(--text); }
+    .mode-tab.active {
+      background: var(--bg-hover);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .sidebar-panel { display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+    .sidebar-panel.active { display: flex; }
+
+    .search-wrap { position: relative; }
+    .search-wrap svg {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      width: 13px; height: 13px; color: var(--text-muted); pointer-events: none;
+    }
+    .search-input {
+      width: 100%; height: 30px; padding: 0 10px 0 28px;
+      background: var(--bg-app); border: 1px solid var(--border); border-radius: 7px;
+      color: var(--text); font-size: 12.5px; font-family: inherit; outline: none;
+    }
+    .search-input:focus { border-color: var(--border-strong); }
+
+    .sidebar-actions { display: flex; flex-direction: column; gap: 6px; }
+    .pill-btn {
+      width: 100%; height: 32px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      font-size: 12.5px; font-weight: 500; font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .pill-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .pill-btn.pill-white { background: #ffffff; border-color: #ffffff; color: #111113; font-weight: 600; }
+    .pill-btn.pill-white:hover { background: #e4e4e7; border-color: #e4e4e7; }
+    .pill-btn.pill-danger { background: rgba(225, 29, 72, 0.14); border-color: rgba(225, 29, 72, 0.45); color: #fb7185; }
+    .pill-btn.pill-danger:hover { background: rgba(225, 29, 72, 0.25); color: #fff; }
+
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+    .path-form { display: none; gap: 5px; }
+    .path-form.active { display: flex; }
+    .path-input {
+      flex: 1; height: 28px; padding: 0 8px;
+      background: var(--bg-app); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); font-family: var(--font-mono); font-size: 11.5px; outline: none; min-width: 0;
+    }
+    .path-input:focus { border-color: var(--accent); }
+    .btn-go {
+      height: 28px; padding: 0 10px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text);
+      font-size: 11.5px; font-weight: 500; cursor: pointer;
+    }
+    .btn-go:hover { background: var(--bg-hover); }
+
+    .quick-chips { display: none; flex-wrap: wrap; gap: 5px; }
+    .quick-chips.active { display: flex; }
+    .q-chip {
+      height: 22px; padding: 0 8px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--bg-app);
+      color: var(--text-secondary); font-size: 11px; font-family: inherit; cursor: pointer;
+    }
+    .q-chip:hover { background: var(--bg-hover); color: var(--text); }
+
+    .sidebar-section-label {
+      font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin-top: 2px;
+    }
+
+    .cat-list { display: flex; flex-direction: column; gap: 2px; }
+    .cat-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 8px; border-radius: 6px; border: none; background: transparent;
+      color: var(--text-secondary); font-size: 12px; font-family: inherit;
+      cursor: pointer; width: 100%; text-align: left;
+    }
+    .cat-item:hover { background: var(--bg-hover); color: var(--text); }
+    .cat-item.active { background: var(--bg-card); color: var(--text); font-weight: 500; }
+    .cat-item-left { display: flex; align-items: center; gap: 7px; }
+    .cat-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+    /* Ring Card */
+    .ring-card {
+      margin-top: auto; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px; display: flex; align-items: center; gap: 11px;
+    }
+    .ring-wrap { position: relative; width: 62px; height: 62px; flex-shrink: 0; }
+    .ring-wrap svg { width: 62px; height: 62px; transform: rotate(-90deg); }
+    .ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .ring-pct { font-size: 12.5px; font-weight: 700; line-height: 1.1; }
+    .ring-sub { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+    .ring-stats { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .ring-stat-row { display: flex; justify-content: space-between; font-size: 11.5px; gap: 6px; }
+    .ring-stat-row span:first-child { color: var(--text-muted); }
+    .ring-stat-row span:last-child { color: var(--text); font-weight: 500; }
+
+    /* Apps Sidebar List */
+    .apps-sidebar-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+    .app-list-item {
+      width: 100%; padding: 7px 9px; border-radius: 7px; border: none;
+      background: transparent; color: var(--text); text-align: left; font-family: inherit;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+    }
+    .app-list-item:hover { background: var(--bg-hover); }
+    .app-list-item.active { background: var(--accent); color: #fff; }
+    .app-list-item.active .app-ver,
+    .app-list-item.active .app-sz { color: rgba(255,255,255,0.85); }
+    .app-item-info { min-width: 0; display: flex; flex-direction: column; }
+    .app-item-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-ver { font-size: 10.5px; color: var(--text-muted); }
+    .app-sz { font-size: 11.5px; color: var(--text-secondary); flex-shrink: 0; }
+    .apps-footer-meta {
+      padding-top: 8px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between;
+    }
+
+    #folderInputFallback { display: none; }
+
+    /* Main Canvas */
+    .canvas-area {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      position: relative; background: var(--bg-app);
+    }
+
+    .main-view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+    .main-view.active { display: flex; }
+
+    /* Empty State */
+    .empty-canvas { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .empty-card {
+      max-width: 480px; width: 100%; background: var(--bg-sidebar);
+      border: 1px dashed var(--border-strong); border-radius: 12px; padding: 28px;
+      text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .empty-card.drag-over { border-color: var(--accent); background: rgba(59, 130, 246, 0.06); }
+    .empty-card h2 { font-size: 16px; font-weight: 600; }
+    .empty-card p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+    .empty-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .empty-btns .pill-btn { width: auto; padding: 0 14px; }
+
+    /* Treemap */
+    .treemap-view { flex: 1; padding: 8px; display: none; min-height: 0; }
+    .treemap-view.active { display: flex; }
+    .treemap-canvas { position: relative; width: 100%; height: 100%; border-radius: 6px; overflow: hidden; }
+    .tm-group {
+      position: absolute; background: #1a1a1f; border: 1px solid #2c2c34;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .tm-group-header {
+      height: 20px; padding: 0 6px; background: #232329; border-bottom: 1px solid #2e2e36;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 10.5px; cursor: pointer; flex-shrink: 0;
+    }
+    .tm-group-header:hover { background: #2c2c34; }
+    .tm-group-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tm-group-size { color: var(--text-muted); font-size: 10px; flex-shrink: 0; }
+    .tm-group-body { position: relative; flex: 1; min-height: 0; }
+    .tm-leaf {
+      position: absolute; border: 1px solid var(--bg-app); padding: 5px 7px; overflow: hidden;
+      cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .tm-leaf:hover { filter: brightness(1.18); z-index: 3; outline: 1px solid rgba(255,255,255,0.65); }
+    .tm-leaf-name {
+      font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tm-leaf-size { font-size: 10px; color: rgba(255,255,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.7); white-space: nowrap; }
+
+    /* List View & Tables */
+    .list-view { flex: 1; display: none; flex-direction: column; min-height: 0; }
+    .list-view.active { display: flex; }
+    .list-header-bar {
+      padding: 8px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--text-secondary); background: var(--bg-titlebar); flex-shrink: 0;
+    }
+    .table-scroll { flex: 1; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; min-width: 560px; }
+    th {
+      position: sticky; top: 0; z-index: 5; background: var(--bg-sidebar);
+      padding: 8px 14px; font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border); user-select: none;
+    }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--text); }
+    .sort-arrow { display: inline-block; margin-left: 4px; font-size: 10px; color: var(--text-secondary); }
+    td { padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.035); vertical-align: middle; }
+    tr.file-row { cursor: pointer; }
+    tr.file-row:hover td { background: var(--bg-hover); }
+
+    .file-cell { display: flex; flex-direction: column; gap: 1px; }
+    .file-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .file-name { font-weight: 500; color: var(--text); word-break: break-word; }
+    .file-path { font-size: 11px; color: var(--text-muted); word-break: break-all; }
+
+    .btn-finder, .btn-trash {
+      height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid var(--border-strong);
+      background: var(--bg-card); color: var(--text-secondary); font-size: 10.5px; font-family: inherit; cursor: pointer;
+    }
+    .btn-finder:hover { background: var(--bg-app); color: var(--text); }
+    .btn-trash:hover { background: rgba(225, 29, 72, 0.16); border-color: rgba(225, 29, 72, 0.45); color: #fb7185; }
+
+    .cat-tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; }
+    .tag-video { background: rgba(225, 29, 72, 0.18); color: #fb7185; }
+    .tag-audio { background: rgba(217, 119, 6, 0.18); color: #fbbf24; }
+    .tag-image { background: rgba(5, 150, 105, 0.18); color: #34d399; }
+    .tag-archive { background: rgba(124, 58, 237, 0.18); color: #a78bfa; }
+    .tag-code { background: rgba(37, 99, 235, 0.18); color: #60a5fa; }
+    .tag-doc { background: rgba(8, 145, 178, 0.18); color: #22d3ee; }
+    .tag-other { background: rgba(82, 82, 91, 0.28); color: #d4d4d8; }
+
+    .size-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .size-bar { width: 44px; height: 4px; background: var(--bg-card); border-radius: 2px; overflow: hidden; }
+    .size-fill { height: 100%; background: var(--accent); }
+    .text-right { text-align: right; }
+
+    /* Apps Detail Pane (Free Mac Apps style) */
+    .apps-detail-wrap {
+      flex: 1; overflow-y: auto; padding: 22px 26px; display: flex; flex-direction: column; gap: 18px;
+    }
+    .app-hero {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .app-hero-left { display: flex; align-items: center; gap: 14px; }
+    .app-badge-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, #27272f, #1a1a20);
+      border: 1px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; color: var(--text); flex-shrink: 0;
+    }
+    .app-hero-meta h2 { font-size: 18px; font-weight: 600; }
+    .app-hero-meta p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .app-hero-path { font-size: 11.5px; color: var(--accent); margin-top: 2px; word-break: break-all; }
+    .app-hero-actions { display: flex; gap: 8px; }
+    .app-hero-actions .pill-btn { width: auto; padding: 0 14px; }
+
+    .app-metrics-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    }
+    .app-metric-card {
+      background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .app-metric-label { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .app-metric-val { font-size: 18px; font-weight: 600; }
+    .app-metric-sub { font-size: 11px; color: var(--text-muted); }
+
+    .support-panel {
+      background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    }
+    .support-panel-hdr {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 11.5px;
+    }
+    .support-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.035);
+    }
+    .support-row:last-child { border-bottom: none; }
+    .support-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+    .support-left input[type="checkbox"] { margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+    .support-label { font-weight: 500; font-size: 12.5px; }
+    .support-path { font-size: 11px; color: var(--text-muted); word-break: break-all; }
+    .support-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    /* System Monitor Grid (Free Mac Analytics live style) */
+    .system-wrap {
+      flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .sys-tiles-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .sys-tile {
+      background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .sys-tile-top {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    }
+    .sys-tile-val { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .sys-tile-title { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-left: 6px; }
+    .sys-tile-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .sparkline {
+      height: 44px; display: flex; align-items: flex-end; gap: 2px;
+      background: rgba(0,0,0,0.22); border-radius: 5px; padding: 4px 4px 0; overflow: hidden;
+    }
+    .spark-bar {
+      flex: 1; min-width: 2px; border-radius: 1px 1px 0 0; transition: height 0.2s ease;
+    }
+    .sys-tile-foot {
+      display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted);
+    }
+    .sys-tile-foot strong { color: var(--text); font-weight: 600; }
+    .sys-bar-bg { height: 7px; border-radius: 4px; background: var(--bg-app); overflow: hidden; }
+    .sys-bar-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+
+    .this-mac-card {
+      background: var(--bg-app); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .this-mac-row { display: flex; justify-content: space-between; font-size: 11.5px; gap: 8px; }
+    .this-mac-row span:first-child { color: var(--text-muted); }
+    .this-mac-row span:last-child { color: var(--text); font-weight: 500; text-align: right; }
+
+    .proc-panel {
+      background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .proc-panel-hdr {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+    }
+    .cpu-mini-bar {
+      width: 64px; height: 4px; background: var(--bg-app); border-radius: 2px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px;
+    }
+    .cpu-mini-fill { height: 100%; background: var(--accent); }
+
+    .app-mini-icon {
+      width: 22px; height: 22px; border-radius: 5px; object-fit: contain; flex-shrink: 0;
+    }
+    .app-hero-img {
+      width: 48px; height: 48px; border-radius: 11px; object-fit: contain; flex-shrink: 0;
+    }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #10b981; margin-left: 6px;
+    }
+    .live-badge::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: #10b981;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Modals */
+    .preview-backdrop, .confirm-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+    }
+    .confirm-backdrop { z-index: 120; }
+    .preview-backdrop.open, .confirm-backdrop.open { display: flex; }
+
+    .preview-modal {
+      width: 100%; max-width: 860px; max-height: 88vh; background: var(--bg-sidebar);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .preview-header {
+      padding: 10px 14px; background: var(--bg-titlebar); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .preview-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .preview-title { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-meta { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+    .preview-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .preview-close {
+      width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-secondary); font-size: 16px; line-height: 1; cursor: pointer;
+    }
+    .preview-close:hover { background: var(--bg-hover); color: var(--text); }
+    .preview-body {
+      flex: 1; overflow: auto; padding: 16px; background: var(--bg-app);
+      display: flex; align-items: center; justify-content: center; min-height: 260px;
+    }
+    .preview-body img { max-width: 100%; max-height: 68vh; border-radius: 6px; object-fit: contain; }
+    .preview-body video { max-width: 100%; max-height: 68vh; border-radius: 6px; background: #000; }
+    .preview-body audio { width: 100%; max-width: 480px; }
+    .preview-body iframe { width: 100%; height: 68vh; border: none; border-radius: 6px; background: #fff; }
+    .preview-code {
+      width: 100%; max-height: 68vh; overflow: auto; background: var(--bg-sidebar);
+      border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+      font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--text);
+      white-space: pre-wrap; word-break: break-word; align-self: stretch;
+    }
+    .preview-fallback {
+      text-align: center; display: flex; flex-direction: column; align-items: center;
+      gap: 10px; color: var(--text-secondary); max-width: 440px;
+    }
+    .preview-fallback .mono { font-size: 11.5px; color: var(--text-muted); word-break: break-all; }
+
+    .confirm-modal {
+      width: 100%; max-width: 390px; background: var(--bg-sidebar);
+      border: 1px solid var(--border-strong); border-radius: 12px; padding: 18px;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .confirm-modal h3 { font-size: 14.5px; font-weight: 600; }
+    .confirm-modal p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .confirm-actions .pill-btn { width: auto; height: 30px; padding: 0 14px; font-size: 12px; }
+
+    /* Filters, Folders & Duplicates */
+    .filter-select {
+      height: 24px; padding: 0 8px; border-radius: 5px;
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      color: var(--text); font-size: 11.5px; font-family: inherit; outline: none; cursor: pointer;
+    }
+    .list-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dup-wrap { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .dup-toolbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 10px 14px; background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .dup-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dup-group {
+      background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-shrink: 0;
+    }
+    .dup-group-hdr {
+      padding: 8px 12px; background: var(--bg-titlebar); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+    }
+    .dup-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.035); font-size: 12px; cursor: pointer;
+    }
+    .dup-row:last-child { border-bottom: none; }
+    .dup-row:hover { background: var(--bg-hover); }
+    .diff-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 12px;
+    }
+    .diff-row:last-child { border-bottom: none; }
+
+    @media (max-width: 900px) {
+      .app-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .system-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      body { overflow: auto; }
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .ring-card { margin-top: 0; }
+      .treemap-view { min-height: 360px; }
+      .local-pill, .traffic-lights { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Titlebar -->
+  <header class="titlebar">
+    <div class="titlebar-left">
+      <div class="traffic-lights" aria-hidden="true">
+        <span class="tl tl-red"></span>
+        <span class="tl tl-yellow"></span>
+        <span class="tl tl-green"></span>
+      </div>
+      <div class="app-brand">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2L3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3zM5 9.8l6 3.3v6.5l-6-3.3V9.8zm8 9.8v-6.5l6-3.3v6.5l-6 3.3z"/>
+        </svg>
+        <span>DiskLens</span>
+      </div>
+      <span class="nav-divider"></span>
+      <button class="btn-back" id="btnBackDir" type="button" title="Kembali ke folder induk" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div class="breadcrumbs" id="breadcrumbs">
+        <span class="crumb active">Siap Memindai</span>
+      </div>
+    </div>
+
+    <div class="titlebar-right">
+      <span class="local-pill" id="cachePill" style="display:none; color:#a1a1aa;" title="Dimuat dari cache lokal"></span>
+      <button class="btn-finder" id="btnSnapshotDiff" type="button" style="display:none; height:26px; padding:0 10px; font-size:11.5px;" title="Bandingkan perubahan dengan scan sebelumnya">Diff</button>
+      <button class="btn-finder" id="btnRescanCurrent" type="button" style="display:none; height:26px; padding:0 10px; font-size:11.5px;" title="Scan ulang folder ini dari awal">Rescan</button>
+      <span class="local-pill" title="100% berjalan lokal di mesin kamu">
+        <span class="local-dot"></span> Lokal
+      </span>
+      <button class="btn-trash" id="btnStopServer" type="button" style="display:none; height:26px; padding:0 10px; font-size:11.5px;" title="Matikan server lokal Python">Stop Server</button>
+      <div class="segmented" id="storageViewToggle" role="tablist" aria-label="Mode Tampilan">
+        <button class="seg-btn active" id="tabTreemap" type="button" role="tab">Treemap</button>
+        <button class="seg-btn" id="tabList" type="button" role="tab">List</button>
+        <button class="seg-btn" id="tabFolders" type="button" role="tab">Folders</button>
+        <button class="seg-btn" id="tabDuplicates" type="button" role="tab">Duplicates</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="scan-bar" id="scanBar" role="status">
+    <div class="spinner"></div>
+    <span id="scanStatusText">Memindai direktori...</span>
+    <button class="btn-cancel-scan" id="btnCancelScan" type="button">Batal</button>
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="mode-tabs" role="tablist" aria-label="Fitur Utama">
+        <button class="mode-tab active" data-mode="storage" type="button">Storage</button>
+        <button class="mode-tab" data-mode="apps" type="button">Apps</button>
+        <button class="mode-tab" data-mode="dev" type="button">Dev</button>
+        <button class="mode-tab" data-mode="system" type="button">System</button>
+        <button class="mode-tab" data-mode="ios" type="button">iPhone</button>
+        <button class="mode-tab" data-mode="audit" type="button">Audit</button>
+      </div>
+
+      <!-- SIDEBAR: STORAGE -->
+      <div class="sidebar-panel active" id="sideStorage">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" class="search-input" id="searchFilter" placeholder="Cari file... (/ atau ⌘K)" />
+        </div>
+
+        <div class="sidebar-actions">
+          <button class="pill-btn pill-white" id="btnScanHome" type="button" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Scan Home
+          </button>
+
+          <button class="pill-btn" id="btnScanFullMac" type="button" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            Scan Full Mac (/)
+          </button>
+
+          <div class="btn-row-2">
+            <button class="pill-btn" id="btnModernPicker" type="button">Pilih Folder</button>
+            <label for="folderInputFallback" class="pill-btn" id="btnFallbackLabel" role="button" tabindex="0">Fallback</label>
+          </div>
+          <input type="file" id="folderInputFallback" webkitdirectory directory multiple />
+
+          <form class="path-form" id="serverScanForm">
+            <input type="text" class="path-input" id="serverPathInput" placeholder="/Users/nama" />
+            <button type="submit" class="btn-go">Scan</button>
+          </form>
+          <div class="quick-chips" id="quickPaths"></div>
+        </div>
+
+        <span class="sidebar-section-label">Kategori</span>
+        <div class="cat-list" id="categoryList"></div>
+
+        <div class="ring-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#2a2a31" stroke-width="3.2"></circle>
+              <circle id="ringArc" cx="18" cy="18" r="15" fill="none" stroke="#f43f5e" stroke-width="3.2" stroke-dasharray="0 100" stroke-linecap="round"></circle>
+            </svg>
+            <div class="ring-center">
+              <span class="ring-pct mono" id="ringPct">0%</span>
+              <span class="ring-sub">Top</span>
+            </div>
+          </div>
+          <div class="ring-stats">
+            <div class="ring-stat-row"><span>Total</span><span class="mono" id="statTotalSize">0 B</span></div>
+            <div class="ring-stat-row"><span>File</span><span class="mono" id="statTotalFiles">0</span></div>
+            <div class="ring-stat-row"><span>Folder</span><span class="mono" id="statTotalDirs">0</span></div>
+            <div class="ring-stat-row"><span>Waktu</span><span class="mono" id="statScanDuration">0.0s</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR: APPS -->
+      <div class="sidebar-panel" id="sideApps">
+        <button class="pill-btn pill-white" id="btnRescanApps" type="button">Rescan Applications</button>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" class="search-input" id="appFilterInput" placeholder="Filter applications..." />
+        </div>
+        <div class="btn-row-2">
+          <button class="q-chip" id="sortAppsLargest" type="button" style="height:26px; font-weight:600; color:var(--text);">Largest</button>
+          <button class="q-chip" id="sortAppsName" type="button" style="height:26px;">Name</button>
+        </div>
+        <div class="apps-sidebar-list" id="appsSidebarList"></div>
+        <div class="apps-footer-meta">
+          <span id="appsCountText">0 applications</span>
+          <span class="mono" id="appsTotalText">0 B</span>
+        </div>
+      </div>
+
+      <!-- SIDEBAR: DEV -->
+      <div class="sidebar-panel" id="sideDev">
+        <button class="pill-btn pill-white" id="btnRescanDev" type="button">Scan Dev Caches</button>
+        <p style="font-size:12px; color:var(--text-secondary); line-height:1.5;">
+          Mencari cache developer yang sering membengkak: <span class="mono">Xcode DerivedData</span>, <span class="mono">CoreSimulator</span>, <span class="mono">Docker</span>, <span class="mono">npm/pnpm/bun</span>, <span class="mono">pip/uv</span>, dan <span class="mono">node_modules</span>.
+        </p>
+        <div class="ring-card" style="margin-top:auto;">
+          <div class="ring-stats">
+            <div class="ring-stat-row"><span>Total Dev</span><span class="mono" id="devTotalSize">0 B</span></div>
+            <div class="ring-stat-row"><span>Lokasi</span><span class="mono" id="devItemCount">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR: SYSTEM -->
+      <div class="sidebar-panel" id="sideSystem">
+        <span class="sidebar-section-label">This Mac</span>
+        <div class="this-mac-card" id="sysMacInfo">
+          <div class="this-mac-row"><span>Name</span><span class="mono">-</span></div>
+          <div class="this-mac-row"><span>macOS</span><span class="mono">-</span></div>
+          <div class="this-mac-row"><span>Chip</span><span class="mono">-</span></div>
+          <div class="this-mac-row"><span>Cores</span><span class="mono">-</span></div>
+          <div class="this-mac-row"><span>Uptime</span><span class="mono">-</span></div>
+        </div>
+        <p style="font-size:11.5px; color:var(--text-muted); line-height:1.5;">
+          Telemetry diperbarui otomatis setiap <strong>1 detik</strong> saat tab System aktif.
+        </p>
+      </div>
+
+      <!-- SIDEBAR: IPHONE USB -->
+      <div class="sidebar-panel" id="sideIos">
+        <button class="pill-btn pill-white" id="btnIosCheck" type="button">Cek Koneksi USB</button>
+        <button class="pill-btn" id="btnIosScan" type="button" style="display:none;">Scan /DCIM iPhone</button>
+        <div class="this-mac-card" id="iosDeviceCard">
+          <div class="this-mac-row"><span>Status</span><span class="mono">Belum dicek</span></div>
+        </div>
+        <span class="sidebar-section-label">Filter Media</span>
+        <div class="cat-list" id="iosFilterList">
+          <button class="cat-item active" data-iosf="all" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#f4f4f5"></span>Semua</span></button>
+          <button class="cat-item" data-iosf="video" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#e11d48"></span>Video Terbesar</span></button>
+          <button class="cat-item" data-iosf="screenshot" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#0891b2"></span>Screenshots (.PNG)</span></button>
+          <button class="cat-item" data-iosf="photo" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#059669"></span>Foto (.HEIC / .JPG)</span></button>
+          <button class="cat-item" data-iosf="dup" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#7c3aed"></span>Ukuran Sama (Duplikat)</span></button>
+        </div>
+      </div>
+
+      <!-- SIDEBAR: AUDIT & ORGANIZER -->
+      <div class="sidebar-panel" id="sideAudit">
+        <button class="pill-btn pill-white" id="btnAuditRefresh" type="button">Scan Ulang Audit</button>
+        <span class="sidebar-section-label">Menu Audit</span>
+        <div class="cat-list" id="auditSectionList">
+          <button class="cat-item active" data-asec="health" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#10b981"></span>Kesehatan &amp; Server</span></button>
+          <button class="cat-item" data-asec="orphans" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#f43f5e"></span>Sisa App &amp; Cache</span></button>
+          <button class="cat-item" data-asec="archives" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#f59e0b"></span>Verifikasi ZIP</span></button>
+          <button class="cat-item" data-asec="organize" type="button"><span class="cat-item-left"><span class="cat-dot" style="background:#3b82f6"></span>Rapikan Folder</span></button>
+        </div>
+        <div class="this-mac-card" id="auditSummaryCard">
+          <div class="this-mac-row"><span>Status</span><span class="mono">Siap scan</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Canvas -->
+    <main class="canvas-area" id="dropZoneTarget">
+      <!-- VIEW: STORAGE -->
+      <div class="main-view active" id="viewStorage">
+        <section class="empty-canvas" id="emptyState">
+          <div class="empty-card" id="emptyCard">
+            <h2>Peta Penyimpanan Lokal</h2>
+            <p>Pilih folder di sidebar atau seret folder ke sini untuk melihat treemap bersarang &amp; preview file ala Quick Look.</p>
+            <div class="empty-btns">
+              <button class="pill-btn pill-white" id="btnEmptyScanHome" type="button" style="display:none;">Scan Home</button>
+              <button class="pill-btn" id="btnEmptyPicker" type="button">Pilih Folder</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="treemap-view" id="treemapView">
+          <div class="treemap-canvas" id="treemapCanvas"></div>
+        </section>
+
+        <section class="list-view" id="listView">
+          <div class="list-header-bar">
+            <div class="list-controls">
+              <span id="tableTitle">Daftar File (0)</span>
+              <select class="filter-select" id="minSizeFilter" title="Filter ukuran minimum">
+                <option value="0">Semua Ukuran</option>
+                <option value="10000000">&gt; 10 MB</option>
+                <option value="100000000">&gt; 100 MB</option>
+                <option value="500000000">&gt; 500 MB</option>
+                <option value="1000000000">&gt; 1 GB</option>
+              </select>
+              <select class="filter-select" id="ageFilter" title="Filter umur file">
+                <option value="0">Semua Umur</option>
+                <option value="90">&gt; 3 Bulan</option>
+                <option value="180">&gt; 6 Bulan</option>
+                <option value="365">&gt; 1 Tahun</option>
+              </select>
+              <button class="btn-trash" id="btnBulkTrash" type="button" style="display:none; height:24px; padding:0 10px;">Trash Terpilih</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button class="btn-finder" id="btnExportCsv" type="button" style="height:24px; padding:0 9px;" title="Export daftar file ke CSV">Export CSV</button>
+              <span class="mono" id="scopeSizeLabel">0 B</span>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px; padding-right:4px;"><input type="checkbox" id="selectAllFiles" title="Pilih semua yang tampil" style="accent-color:var(--accent); cursor:pointer;" /></th>
+                  <th class="sortable" data-sort="name" style="width:44%;">Nama &amp; Lokasi<span class="sort-arrow" data-arrow="name"></span></th>
+                  <th style="width:12%;">Kategori</th>
+                  <th class="sortable text-right" data-sort="size" style="width:22%;">Ukuran<span class="sort-arrow" data-arrow="size">↓</span></th>
+                  <th class="sortable text-right" data-sort="date" style="width:19%;">Diubah<span class="sort-arrow" data-arrow="date"></span></th>
+                </tr>
+              </thead>
+              <tbody id="fileTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Folders Breakdown View -->
+        <section class="list-view" id="foldersView">
+          <div class="list-header-bar">
+            <span id="foldersTitle">Subfolder &amp; File</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button class="btn-finder" id="btnEmptyFolders" type="button" style="height:24px; padding:0 9px;" title="Cari folder kosong di direktori aktif">Empty Folders</button>
+              <span class="mono" id="foldersSizeLabel">0 B</span>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:48%;">Folder / File</th>
+                  <th class="text-right" style="width:14%;">Item</th>
+                  <th class="text-right" style="width:18%;">Ukuran</th>
+                  <th class="text-right" style="width:20%;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="foldersTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Duplicates Finder View -->
+        <section class="list-view" id="duplicatesView">
+          <div class="dup-wrap">
+            <div class="dup-toolbar">
+              <div class="dup-modes">
+                <button class="q-chip dup-mode-btn active" data-dmode="hash" type="button" style="height:26px; font-weight:600; color:var(--text);">Konten Identik (Hash)</button>
+                <button class="q-chip dup-mode-btn" data-dmode="size" type="button" style="height:26px;">Ukuran Sama</button>
+                <button class="q-chip dup-mode-btn" data-dmode="name_size" type="button" style="height:26px;">Nama &amp; Ukuran Sama</button>
+                <button class="q-chip dup-mode-btn" data-dmode="name" type="button" style="height:26px;">Nama Sama</button>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="mono" id="dupSummaryText" style="font-size:12px; color:var(--text-secondary);">Pilih mode untuk memindai duplikat</span>
+                <button class="btn-finder" id="btnExportDupCsv" type="button" style="display:none; height:26px; padding:0 9px;">Export CSV</button>
+                <button class="btn-go" id="btnRunDuplicates" type="button">Scan Duplikat</button>
+              </div>
+            </div>
+            <div id="dupGroupsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW: APPS -->
+      <div class="main-view" id="viewApps">
+        <div class="apps-detail-wrap" id="appsDetailPane">
+          <div class="empty-canvas"><p style="color:var(--text-muted)">Memuat daftar aplikasi...</p></div>
+        </div>
+      </div>
+
+      <!-- VIEW: DEV -->
+      <div class="main-view" id="viewDev">
+        <div class="list-header-bar">
+          <span id="devTitle">Cache &amp; Artefak Developer</span>
+          <span class="mono" id="devHeaderSize">0 B</span>
+        </div>
+        <div id="devPrunersGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; padding:12px 14px; border-bottom:1px solid var(--border); background:var(--bg-app);"></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:50%;">Nama &amp; Lokasi</th>
+                <th style="width:14%;">Tipe</th>
+                <th class="text-right" style="width:18%;">Ukuran</th>
+                <th class="text-right" style="width:18%;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="devTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW: SYSTEM -->
+      <div class="main-view" id="viewSystem">
+        <div class="system-wrap" id="systemWrap">
+          <p style="color:var(--text-muted)">Memuat telemetry sistem...</p>
+        </div>
+      </div>
+
+      <!-- VIEW: AUDIT & ORGANIZER -->
+      <div class="main-view" id="viewAudit">
+        <div class="list-header-bar">
+          <div class="list-controls">
+            <span id="auditTitle">Kesehatan Mac &amp; Background Server</span>
+          </div>
+          <span class="mono" id="auditMetaLabel">—</span>
+        </div>
+        <div class="system-wrap" id="auditWrap" style="display:flex; flex-direction:column; gap:14px;">
+          <p style="color:var(--text-muted)">Klik menu di sidebar atau <strong>Scan Ulang Audit</strong> untuk memeriksa kondisi Mac secara real-time.</p>
+        </div>
+      </div>
+
+      <!-- VIEW: IPHONE USB -->
+      <div class="main-view" id="viewIos">
+        <div class="list-header-bar">
+          <div class="list-controls">
+            <span id="iosTitle">iPhone USB (/DCIM)</span>
+            <button class="btn-finder" id="btnIosBackup" type="button" style="display:none; height:24px; padding:0 10px;">Backup ke Downloads</button>
+            <button class="btn-trash" id="btnIosDelete" type="button" style="display:none; height:24px; padding:0 10px;">Hapus dari iPhone</button>
+          </div>
+          <span class="mono" id="iosSizeLabel">0 B</span>
+        </div>
+        <div id="iosEmptyBanner" class="empty-canvas">
+          <div class="empty-card">
+            <h2>Hubungkan iPhone via Kabel USB</h2>
+            <p>Colok iPhone ke Mac, buka kunci layar, dan tap <strong>Trust This Computer</strong> jika muncul. Setelah itu klik <strong>Cek Koneksi USB</strong> atau <strong>Scan /DCIM iPhone</strong>.</p>
+          </div>
+        </div>
+        <div class="table-scroll" id="iosTableWrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px; padding-right:4px;"><input type="checkbox" id="iosSelectAll" style="accent-color:var(--accent); cursor:pointer;" /></th>
+                <th style="width:50%;">Nama &amp; Lokasi iPhone</th>
+                <th style="width:14%;">Tipe</th>
+                <th class="text-right" style="width:16%;">Ukuran</th>
+                <th class="text-right" style="width:18%;">Diubah</th>
+              </tr>
+            </thead>
+            <tbody id="iosTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Quick Look Preview Modal -->
+  <div class="preview-backdrop" id="previewBackdrop" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="preview-modal">
+      <div class="preview-header">
+        <div class="preview-title-wrap">
+          <span class="cat-tag" id="previewBadge">FILE</span>
+          <span class="preview-title" id="previewTitle">file.txt</span>
+          <span class="preview-meta mono" id="previewMeta">0 B</span>
+        </div>
+        <div class="preview-actions">
+          <button class="btn-finder" id="previewCopyBtn" type="button" style="height:26px; padding:0 10px; font-size:11.5px;">Salin Path</button>
+          <button class="btn-finder" id="previewFinderBtn" type="button" style="display:none; height:26px; padding:0 10px; font-size:11.5px;">Buka di Finder</button>
+          <button class="btn-trash" id="previewTrashBtn" type="button" style="display:none; height:26px; padding:0 10px; font-size:11.5px;">Trash</button>
+          <button class="preview-close" id="previewCloseBtn" type="button" aria-label="Tutup preview">&times;</button>
+        </div>
+      </div>
+      <div class="preview-body" id="previewBody"></div>
+    </div>
+  </div>
+
+  <!-- Empty Folders Modal -->
+  <div class="preview-backdrop" id="emptyFoldersBackdrop" role="dialog" aria-modal="true">
+    <div class="preview-modal" style="max-width:660px;">
+      <div class="preview-header">
+        <div class="preview-title-wrap">
+          <span class="cat-tag tag-other">EMPTY</span>
+          <span class="preview-title" id="emptyFoldersTitle">Folder Kosong</span>
+        </div>
+        <div class="preview-actions">
+          <button class="btn-trash" id="btnTrashAllEmpty" type="button" style="display:none; height:26px; padding:0 10px; font-size:11.5px;">Trash Semua</button>
+          <button class="preview-close" id="emptyFoldersCloseBtn" type="button">&times;</button>
+        </div>
+      </div>
+      <div class="preview-body" id="emptyFoldersBody" style="display:block; padding:12px; max-height:68vh;"></div>
+    </div>
+  </div>
+
+  <!-- Snapshot Diff Modal -->
+  <div class="preview-backdrop" id="diffBackdrop" role="dialog" aria-modal="true">
+    <div class="preview-modal" style="max-width:560px;">
+      <div class="preview-header">
+        <div class="preview-title-wrap">
+          <span class="cat-tag tag-code">DIFF</span>
+          <span class="preview-title" id="diffTitle">Perubahan Sejak Scan Sebelumnya</span>
+        </div>
+        <button class="preview-close" id="diffCloseBtn" type="button">&times;</button>
+      </div>
+      <div class="preview-body" id="diffBody" style="display:block; padding:14px; max-height:68vh;"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="confirm-backdrop" id="confirmBackdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-modal">
+      <h3 id="confirmTitle">Konfirmasi</h3>
+      <p id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button class="pill-btn" id="confirmCancelBtn" type="button">Batal</button>
+        <button class="pill-btn pill-white" id="confirmOkBtn" type="button">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentAppMode = 'storage'; // storage | apps | dev | system
+    let scannedFiles = [];
+    let dirCount = 0;
+    let startTime = 0;
+    let rootName = 'Root';
+    let activeRootPath = '';
+    let serverInfo = null;
+    let currentFolderPrefix = '';
+    let activeCategory = 'all';
+    let viewMode = localStorage.getItem('disklens_view') || 'treemap';
+    let sortKey = 'size';
+    let sortDir = 'desc';
+    let activeObjectUrl = null;
+    let isScanningNow = false;
+    let pendingConfirmAction = null;
+    let scanAbortController = null;
+    let searchDebounceTimer = null;
+    let selectedFilesSet = new Set();
+    let dupMode = 'hash'; // 'hash' | 'size' | 'name_size' | 'name'
+    let prevSnapshotData = null;
+
+    // Apps state
+    let appsList = [];
+    let appsLoaded = false;
+    let selectedAppPath = '';
+    let appsSortBy = 'size'; // 'size' | 'name'
+
+    // Dev state
+    let devItems = [];
+    let devLoaded = false;
+
+    const EXTENSION_CATEGORIES = {
+      video: ['mp4', 'mkv', 'mov', 'avi', 'wmv', 'flv', 'webm', 'm4v'],
+      audio: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'wma'],
+      image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'heic', 'bmp', 'tiff', 'ico'],
+      archive: ['zip', 'tar', 'gz', 'bz2', '7z', 'rar', 'iso', 'dmg', 'pkg'],
+      code: ['js', 'ts', 'jsx', 'tsx', 'py', 'go', 'rs', 'c', 'cpp', 'h', 'java', 'html', 'css', 'json', 'yaml', 'yml', 'sql', 'sh', 'php', 'rb', 'swift', 'kt', 'toml', 'ini', 'xml'],
+      doc: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'epub', 'log']
+    };
+
+    const TEXT_EXTS = new Set([
+      ...EXTENSION_CATEGORIES.code, 'txt', 'md', 'csv', 'log', 'env', 'gitignore', 'dockerfile', 'lock'
+    ]);
+
+    const CATEGORY_META = {
+      video: { label: 'Video', hex: '#e11d48' },
+      audio: { label: 'Audio', hex: '#d97706' },
+      image: { label: 'Gambar', hex: '#059669' },
+      archive: { label: 'Arsip', hex: '#7c3aed' },
+      code: { label: 'Kode', hex: '#2563eb' },
+      doc: { label: 'Dokumen', hex: '#0891b2' },
+      other: { label: 'Lainnya', hex: '#52525b' }
+    };
+
+    function getExt(filename) {
+      const idx = filename.lastIndexOf('.');
+      return idx <= 0 ? '' : filename.slice(idx + 1).toLowerCase();
+    }
+
+    function getFileCategory(filename) {
+      const ext = getExt(filename);
+      if (!ext) return 'other';
+      for (const [cat, exts] of Object.entries(EXTENSION_CATEGORIES)) {
+        if (exts.includes(ext)) return cat;
+      }
+      return 'other';
+    }
+
+    // Decimal 1000-based units matching macOS Finder & System Settings
+    function formatBytes(bytes, decimals = 1) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const k = 1000;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
+      const dm = i === 0 ? 0 : Math.max(0, decimals);
+      return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function setScanningUI(isScanning, message = 'Memindai...') {
+      isScanningNow = isScanning;
+      const bar = document.getElementById('scanBar');
+      const text = document.getElementById('scanStatusText');
+      if (isScanning) {
+        bar.classList.add('active');
+        text.textContent = message;
+      } else {
+        bar.classList.remove('active');
+      }
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (scannedFiles.length > 0 || isScanningNow) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    function confirmAction(title, msg, okLabel, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      document.getElementById('confirmOkBtn').textContent = okLabel;
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmBackdrop').classList.add('open');
+    }
+
+    function closeConfirm(runAction = false) {
+      document.getElementById('confirmBackdrop').classList.remove('open');
+      const action = pendingConfirmAction;
+      pendingConfirmAction = null;
+      if (runAction && action) action();
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => closeConfirm(false));
+    document.getElementById('confirmOkBtn').addEventListener('click', () => closeConfirm(true));
+    document.getElementById('confirmBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'confirmBackdrop') closeConfirm(false);
+    });
+
+    function confirmNewScan(targetLabel, onConfirm) {
+      if (scannedFiles.length === 0 && !isScanningNow) { onConfirm(); return; }
+      const msg = isScanningNow
+        ? `Proses pemindaian sedang berjalan. Hentikan dan mulai memindai ${targetLabel}?`
+        : `Hasil scan untuk "${rootName}" (${scannedFiles.length.toLocaleString()} file) akan diganti dengan ${targetLabel}. Lanjutkan?`;
+      confirmAction('Ganti Hasil Pemindaian?', msg, 'Lanjutkan', onConfirm);
+    }
+
+    // Mode Switching (Storage | Apps | Dev | System)
+    function switchAppMode(mode) {
+      currentAppMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      document.getElementById('sideStorage').classList.toggle('active', mode === 'storage');
+      document.getElementById('sideApps').classList.toggle('active', mode === 'apps');
+      document.getElementById('sideDev').classList.toggle('active', mode === 'dev');
+      document.getElementById('sideSystem').classList.toggle('active', mode === 'system');
+      document.getElementById('sideIos').classList.toggle('active', mode === 'ios');
+      document.getElementById('sideAudit').classList.toggle('active', mode === 'audit');
+
+      document.getElementById('viewStorage').classList.toggle('active', mode === 'storage');
+      document.getElementById('viewApps').classList.toggle('active', mode === 'apps');
+      document.getElementById('viewDev').classList.toggle('active', mode === 'dev');
+      document.getElementById('viewSystem').classList.toggle('active', mode === 'system');
+      document.getElementById('viewIos').classList.toggle('active', mode === 'ios');
+      document.getElementById('viewAudit').classList.toggle('active', mode === 'audit');
+
+      document.getElementById('storageViewToggle').style.display = mode === 'storage' ? 'inline-flex' : 'none';
+      document.getElementById('btnBackDir').style.display = mode === 'storage' ? 'inline-flex' : 'none';
+
+      if (mode !== 'system' && sysPollTimer) {
+        clearInterval(sysPollTimer);
+        sysPollTimer = null;
+      }
+
+      if (mode === 'storage') {
+        if (scannedFiles.length > 0) renderBreadcrumbs();
+        else document.getElementById('breadcrumbs').innerHTML = `<span class="crumb active">Siap Memindai</span>`;
+      } else if (mode === 'apps') {
+        document.getElementById('breadcrumbs').innerHTML = `<span class="crumb active">Applications</span>`;
+        if (!appsLoaded) loadApps();
+      } else if (mode === 'dev') {
+        document.getElementById('breadcrumbs').innerHTML = `<span class="crumb active">Developer Caches</span>`;
+        if (!devLoaded) loadDevCaches();
+      } else if (mode === 'system') {
+        document.getElementById('breadcrumbs').innerHTML = `<span class="crumb active">Analytics</span><span class="live-badge">live</span>`;
+        loadSystemInfo();
+        if (!sysPollTimer) sysPollTimer = setInterval(loadSystemInfo, 1000);
+      } else if (mode === 'ios') {
+        document.getElementById('breadcrumbs').innerHTML = `<span class="crumb active">iPhone (USB)</span>`;
+        loadIosStatus();
+      } else if (mode === 'audit') {
+        document.getElementById('breadcrumbs').innerHTML = `<span class="crumb active">Audit &amp; Rapikan</span><span class="live-badge">live</span>`;
+        if (!auditHealthData) loadAuditSection(auditActiveSec);
+      }
+    }
+
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchAppMode(btn.dataset.mode));
+    });
+
+    // Storage View Mode Toggle (Treemap | List | Folders | Duplicates)
+    function setViewMode(mode) {
+      viewMode = mode;
+      localStorage.setItem('disklens_view', mode);
+      document.getElementById('tabTreemap').classList.toggle('active', mode === 'treemap');
+      document.getElementById('tabList').classList.toggle('active', mode === 'list');
+      document.getElementById('tabFolders').classList.toggle('active', mode === 'folders');
+      document.getElementById('tabDuplicates').classList.toggle('active', mode === 'duplicates');
+      if (scannedFiles.length > 0) {
+        document.getElementById('treemapView').classList.toggle('active', mode === 'treemap');
+        document.getElementById('listView').classList.toggle('active', mode === 'list');
+        document.getElementById('foldersView').classList.toggle('active', mode === 'folders');
+        document.getElementById('duplicatesView').classList.toggle('active', mode === 'duplicates');
+      }
+    }
+    document.getElementById('tabTreemap').addEventListener('click', () => setViewMode('treemap'));
+    document.getElementById('tabList').addEventListener('click', () => setViewMode('list'));
+    document.getElementById('tabFolders').addEventListener('click', () => setViewMode('folders'));
+    document.getElementById('tabDuplicates').addEventListener('click', () => setViewMode('duplicates'));
+
+    document.getElementById('btnBackDir').addEventListener('click', () => {
+      if (!currentFolderPrefix) return;
+      const idx = currentFolderPrefix.lastIndexOf('/');
+      currentFolderPrefix = idx === -1 ? '' : currentFolderPrefix.slice(0, idx);
+      renderScope();
+    });
+
+    // Browser Picker & Fallback & Drag-Drop
+    async function triggerModernPicker() {
+      if (!('showDirectoryPicker' in window)) { document.getElementById('folderInputFallback').click(); return; }
+      try {
+        const rootHandle = await window.showDirectoryPicker();
+        scannedFiles = []; dirCount = 0; activeRootPath = ''; rootName = rootHandle.name;
+        startTime = performance.now();
+        setScanningUI(true, `Memindai: ${rootHandle.name}...`);
+        async function traverse(handle, prefix = '') {
+          for await (const entry of handle.values()) {
+            const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+            if (entry.kind === 'file') {
+              try {
+                const file = await entry.getFile();
+                scannedFiles.push({ name: entry.name, path, size: file.size, category: getFileCategory(entry.name), lastModified: file.lastModified, fileObj: file });
+                if (scannedFiles.length % 200 === 0) setScanningUI(true, `Memindai ${rootHandle.name}: ${scannedFiles.length.toLocaleString()} file...`);
+              } catch {}
+            } else if (entry.kind === 'directory') {
+              dirCount++;
+              try { await traverse(entry, path); } catch {}
+            }
+          }
+        }
+        await traverse(rootHandle);
+        finishScan();
+      } catch (err) {
+        setScanningUI(false);
+        if (err.name !== 'AbortError') alert('Gagal memindai folder: ' + err.message);
+      }
+    }
+
+    document.getElementById('btnModernPicker').addEventListener('click', () => confirmNewScan('folder baru (Pilih Folder)', triggerModernPicker));
+    document.getElementById('btnEmptyPicker').addEventListener('click', triggerModernPicker);
+    document.getElementById('btnFallbackLabel').addEventListener('click', (e) => {
+      if (scannedFiles.length > 0 || isScanningNow) {
+        e.preventDefault();
+        confirmNewScan('folder baru (Fallback)', () => document.getElementById('folderInputFallback').click());
+      }
+    });
+    document.getElementById('btnFallbackLabel').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        confirmNewScan('folder baru (Fallback)', () => document.getElementById('folderInputFallback').click());
+      }
+    });
+
+    document.getElementById('folderInputFallback').addEventListener('change', (e) => {
+      const files = e.target.files;
+      if (!files || !files.length) return;
+      scannedFiles = []; const dirSet = new Set(); activeRootPath = ''; startTime = performance.now();
+      const firstRel = files[0].webkitRelativePath || '';
+      rootName = firstRel.includes('/') ? firstRel.split('/')[0] : 'Folder';
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        let rel = file.webkitRelativePath || file.name;
+        if (rel.startsWith(rootName + '/')) rel = rel.slice(rootName.length + 1);
+        const parts = rel.split('/');
+        for (let d = 1; d < parts.length; d++) dirSet.add(parts.slice(0, d).join('/'));
+        scannedFiles.push({ name: file.name, path: rel, size: file.size, category: getFileCategory(file.name), lastModified: file.lastModified, fileObj: file });
+      }
+      dirCount = dirSet.size;
+      finishScan();
+      e.target.value = '';
+    });
+
+    const dropTarget = document.getElementById('dropZoneTarget');
+    const emptyCard = document.getElementById('emptyCard');
+    ['dragenter', 'dragover'].forEach(ev => dropTarget.addEventListener(ev, (e) => {
+      e.preventDefault(); e.stopPropagation(); emptyCard.classList.add('drag-over');
+    }));
+    ['dragleave', 'drop'].forEach(ev => dropTarget.addEventListener(ev, (e) => {
+      e.preventDefault(); e.stopPropagation(); emptyCard.classList.remove('drag-over');
+    }));
+    dropTarget.addEventListener('drop', async (e) => {
+      if (currentAppMode !== 'storage') return;
+      const items = e.dataTransfer?.items;
+      if (!items || !items.length) return;
+      const entries = [];
+      for (let i = 0; i < items.length; i++) {
+        const entry = items[i].webkitGetAsEntry?.();
+        if (entry) entries.push(entry);
+      }
+      if (!entries.length) return;
+      scannedFiles = []; dirCount = 0; activeRootPath = '';
+      rootName = entries.length === 1 && entries[0].isDirectory ? entries[0].name : 'Dropped';
+      startTime = performance.now();
+      setScanningUI(true, `Memindai ${rootName}...`);
+      const readAll = (reader) => new Promise((res, rej) => {
+        const out = [];
+        const step = () => reader.readEntries(b => b.length ? (out.push(...b), step()) : res(out), rej);
+        step();
+      });
+      async function walk(entry, prefix = '') {
+        if (entry.isFile) {
+          const file = await new Promise((res, rej) => entry.file(res, rej));
+          const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+          scannedFiles.push({ name: entry.name, path, size: file.size, category: getFileCategory(entry.name), lastModified: file.lastModified, fileObj: file });
+        } else if (entry.isDirectory) {
+          const next = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (prefix !== '' || entries.length > 1) dirCount++;
+          const children = await readAll(entry.createReader());
+          for (const ch of children) await walk(ch, (entries.length === 1 && entry === entries[0]) ? '' : next);
+        }
+      }
+      for (const entry of entries) await walk(entry, '');
+      finishScan();
+    });
+
+    function finishScan(overrideElapsed = null, skippedCount = 0) {
+      const elapsed = overrideElapsed !== null ? Math.max(overrideElapsed, 0.01) : Math.max((performance.now() - startTime) / 1000, 0.05);
+      setScanningUI(false);
+      if (scannedFiles.length === 0) {
+        if (skippedCount > 0) {
+          alert(`Folder "${rootName}" tidak dapat dibaca karena diblokir izin macOS (Full Disk Access).\n\nAktifkan Full Disk Access untuk Terminal di System Settings → Privacy & Security → Full Disk Access jika ingin memindai folder ini.`);
+        } else {
+          alert('Tidak ada file ditemukan.');
+        }
+        return;
+      }
+      currentFolderPrefix = '';
+      activeCategory = 'all';
+      document.getElementById('searchFilter').value = '';
+      document.getElementById('emptyState').style.display = 'none';
+      setViewMode(viewMode);
+
+      const totalSize = scannedFiles.reduce((acc, f) => acc + f.size, 0);
+      document.getElementById('statTotalSize').textContent = formatBytes(totalSize);
+      document.getElementById('statTotalFiles').textContent = scannedFiles.length.toLocaleString();
+      document.getElementById('statTotalDirs').textContent = dirCount.toLocaleString();
+      document.getElementById('statScanDuration').textContent = `${elapsed.toFixed(1)}s`;
+      renderScope();
+    }
+
+    function getScopedFiles() {
+      let list = scannedFiles;
+      if (currentFolderPrefix) {
+        const p = currentFolderPrefix + '/';
+        list = list.filter(f => f.path.startsWith(p));
+      }
+      if (activeCategory !== 'all') list = list.filter(f => f.category === activeCategory);
+      const minSize = Number(document.getElementById('minSizeFilter')?.value || 0);
+      if (minSize > 0) list = list.filter(f => f.size >= minSize);
+      const ageDays = Number(document.getElementById('ageFilter')?.value || 0);
+      if (ageDays > 0) {
+        const cutoff = Date.now() - ageDays * 86400000;
+        list = list.filter(f => f.lastModified && f.lastModified < cutoff);
+      }
+      const q = document.getElementById('searchFilter').value.toLowerCase().trim();
+      if (q) list = list.filter(f => f.name.toLowerCase().includes(q) || f.path.toLowerCase().includes(q));
+      return list;
+    }
+
+    function renderScope() {
+      const rawScoped = currentFolderPrefix ? scannedFiles.filter(f => f.path.startsWith(currentFolderPrefix + '/')) : scannedFiles;
+      const filteredScoped = getScopedFiles();
+      const scopeSize = filteredScoped.reduce((acc, f) => acc + f.size, 0);
+      document.getElementById('btnBackDir').disabled = !currentFolderPrefix;
+      document.getElementById('scopeSizeLabel').textContent = formatBytes(scopeSize);
+      selectedFilesSet.clear();
+      updateBulkTrashUI();
+      renderBreadcrumbs();
+      renderCategories(rawScoped);
+      renderRingGauge(rawScoped);
+      renderNestedTreemap(filteredScoped, scopeSize);
+      renderFileTable(filteredScoped);
+      renderFoldersView(filteredScoped, scopeSize);
+    }
+
+    function renderBreadcrumbs() {
+      const container = document.getElementById('breadcrumbs');
+      container.innerHTML = '';
+      const parts = currentFolderPrefix ? currentFolderPrefix.split('/') : [];
+      const rootBtn = document.createElement('button');
+      rootBtn.className = `crumb ${parts.length === 0 ? 'active' : ''}`;
+      rootBtn.textContent = rootName;
+      rootBtn.onclick = () => { if (currentFolderPrefix) { currentFolderPrefix = ''; renderScope(); } };
+      container.appendChild(rootBtn);
+      parts.forEach((part, idx) => {
+        const sep = document.createElement('span');
+        sep.className = 'crumb-sep'; sep.textContent = '›';
+        container.appendChild(sep);
+        const target = parts.slice(0, idx + 1).join('/');
+        const btn = document.createElement('button');
+        btn.className = `crumb ${idx === parts.length - 1 ? 'active' : ''}`;
+        btn.textContent = part;
+        btn.onclick = () => { if (currentFolderPrefix !== target) { currentFolderPrefix = target; renderScope(); } };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderCategories(rawScoped) {
+      const totals = { video: 0, audio: 0, image: 0, archive: 0, code: 0, doc: 0, other: 0 };
+      for (const f of rawScoped) totals[f.category] = (totals[f.category] || 0) + f.size;
+      const list = document.getElementById('categoryList');
+      list.innerHTML = '';
+
+      const totalAll = rawScoped.reduce((s, f) => s + f.size, 0);
+      const allBtn = document.createElement('button');
+      allBtn.className = `cat-item ${activeCategory === 'all' ? 'active' : ''}`;
+      allBtn.innerHTML = `<span class="cat-item-left"><span class="cat-dot" style="background:#f4f4f5"></span>Semua</span><span class="mono" style="font-size:11px;color:var(--text-muted)">${formatBytes(totalAll)}</span>`;
+      allBtn.onclick = () => { activeCategory = 'all'; renderScope(); };
+      list.appendChild(allBtn);
+
+      for (const [cat, meta] of Object.entries(CATEGORY_META)) {
+        const size = totals[cat];
+        if (!size) continue;
+        const btn = document.createElement('button');
+        btn.className = `cat-item ${activeCategory === cat ? 'active' : ''}`;
+        btn.innerHTML = `<span class="cat-item-left"><span class="cat-dot" style="background:${meta.hex}"></span>${meta.label}</span><span class="mono" style="font-size:11px;color:var(--text-muted)">${formatBytes(size)}</span>`;
+        btn.onclick = () => { activeCategory = activeCategory === cat ? 'all' : cat; renderScope(); };
+        list.appendChild(btn);
+      }
+    }
+
+    function renderRingGauge(rawScoped) {
+      const total = rawScoped.reduce((s, f) => s + f.size, 0);
+      const totals = {};
+      for (const f of rawScoped) totals[f.category] = (totals[f.category] || 0) + f.size;
+      let topCat = 'other', topVal = 0;
+      for (const [c, v] of Object.entries(totals)) if (v > topVal) { topVal = v; topCat = c; }
+      const pct = total > 0 ? Math.round((topVal / total) * 100) : 0;
+      const arc = document.getElementById('ringArc');
+      arc.setAttribute('stroke-dasharray', `${pct} 100`);
+      arc.setAttribute('stroke', CATEGORY_META[topCat]?.hex || '#f43f5e');
+      document.getElementById('ringPct').textContent = `${pct}%`;
+    }
+
+    function buildChildren(files, prefix) {
+      const prefixLen = prefix ? prefix.length + 1 : 0;
+      const map = new Map();
+      for (const f of files) {
+        const rel = f.path.slice(prefixLen);
+        const slashIdx = rel.indexOf('/');
+        if (slashIdx === -1) {
+          map.set('f:' + rel, { name: rel, isDir: false, size: f.size, file: f });
+        } else {
+          const dirName = rel.slice(0, slashIdx);
+          const key = 'd:' + dirName;
+          let entry = map.get(key);
+          if (!entry) {
+            entry = { name: dirName, isDir: true, fullPath: prefix ? `${prefix}/${dirName}` : dirName, size: 0, files: [] };
+            map.set(key, entry);
+          }
+          entry.size += f.size;
+          entry.files.push(f);
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => b.size - a.size);
+    }
+
+    function squarifyLayout(nodes, x, y, w, h) {
+      const rects = [];
+      function step(list, lx, ly, lw, lh) {
+        if (!list.length) return;
+        if (list.length === 1) { rects.push({ node: list[0], x: lx, y: ly, w: lw, h: lh }); return; }
+        const total = list.reduce((s, n) => s + n.size, 0);
+        if (total <= 0) return;
+        let half = 0, split = 1;
+        for (let i = 0; i < list.length - 1; i++) {
+          half += list[i].size;
+          split = i + 1;
+          if (half >= total * 0.45) break;
+        }
+        const ratio = half / total;
+        if (lw >= lh) {
+          const w1 = lw * ratio;
+          step(list.slice(0, split), lx, ly, w1, lh);
+          step(list.slice(split), lx + w1, ly, lw - w1, lh);
+        } else {
+          const h1 = lh * ratio;
+          step(list.slice(0, split), lx, ly, lw, h1);
+          step(list.slice(split), lx, ly + h1, lw, lh - h1);
+        }
+      }
+      step(nodes, x, y, w, h);
+      return rects;
+    }
+
+    function renderNestedTreemap(scopedFiles, scopeSize) {
+      const canvas = document.getElementById('treemapCanvas');
+      canvas.innerHTML = '';
+      if (!scopedFiles.length || scopeSize <= 0) return;
+
+      const topNodes = buildChildren(scopedFiles, currentFolderPrefix).filter(n => n.size > 0).slice(0, 20);
+      const topRects = squarifyLayout(topNodes, 0, 0, 100, 100);
+      const dirColors = ['#3b82f6', '#7c3aed', '#059669', '#0891b2', '#d97706', '#4f46e5'];
+      let dIdx = 0;
+
+      for (const r of topRects) {
+        const n = r.node;
+        if (n.isDir && r.w > 12 && r.h > 14) {
+          const group = document.createElement('div');
+          group.className = 'tm-group';
+          group.style.left = r.x + '%'; group.style.top = r.y + '%';
+          group.style.width = r.w + '%'; group.style.height = r.h + '%';
+
+          const hdr = document.createElement('div');
+          hdr.className = 'tm-group-header';
+          hdr.innerHTML = `<span class="tm-group-name">${escapeHtml(n.name)}</span><span class="tm-group-size mono">${formatBytes(n.size)}</span>`;
+          hdr.onclick = () => { currentFolderPrefix = n.fullPath; renderScope(); };
+
+          const body = document.createElement('div');
+          body.className = 'tm-group-body';
+
+          const innerNodes = buildChildren(n.files, n.fullPath).filter(c => c.size > 0).slice(0, 14);
+          const innerRects = squarifyLayout(innerNodes, 0, 0, 100, 100);
+          for (const ir of innerRects) {
+            const leaf = document.createElement('div');
+            leaf.className = 'tm-leaf';
+            leaf.style.left = ir.x + '%'; leaf.style.top = ir.y + '%';
+            leaf.style.width = ir.w + '%'; leaf.style.height = ir.h + '%';
+            leaf.style.background = ir.node.isDir ? dirColors[dIdx++ % dirColors.length] : (CATEGORY_META[ir.node.file.category]?.hex || '#52525b');
+            leaf.title = `${ir.node.name} — ${formatBytes(ir.node.size)}`;
+            if (ir.w > 14 && ir.h > 16) {
+              leaf.innerHTML = `<span class="tm-leaf-name">${escapeHtml(ir.node.name)}</span>${ir.h > 26 ? `<span class="tm-leaf-size mono">${formatBytes(ir.node.size)}</span>` : ''}`;
+            }
+            leaf.onclick = () => {
+              if (ir.node.isDir) { currentFolderPrefix = ir.node.fullPath; renderScope(); }
+              else openPreview(ir.node.file);
+            };
+            body.appendChild(leaf);
+          }
+          group.appendChild(hdr);
+          group.appendChild(body);
+          canvas.appendChild(group);
+        } else {
+          const leaf = document.createElement('div');
+          leaf.className = 'tm-leaf';
+          leaf.style.left = r.x + '%'; leaf.style.top = r.y + '%';
+          leaf.style.width = r.w + '%'; leaf.style.height = r.h + '%';
+          leaf.style.background = n.isDir ? dirColors[dIdx++ % dirColors.length] : (CATEGORY_META[n.file.category]?.hex || '#52525b');
+          leaf.title = `${n.name} — ${formatBytes(n.size)}`;
+          if (r.w > 7 && r.h > 10) {
+            leaf.innerHTML = `<span class="tm-leaf-name">${escapeHtml(n.name)}</span>${r.h > 18 ? `<span class="tm-leaf-size mono">${formatBytes(n.size)}</span>` : ''}`;
+          }
+          leaf.onclick = () => {
+            if (n.isDir) { currentFolderPrefix = n.fullPath; renderScope(); }
+            else openPreview(n.file);
+          };
+          canvas.appendChild(leaf);
+        }
+      }
+    }
+
+    function renderFileTable(scopedFiles) {
+      const sorted = [...scopedFiles].sort((a, b) => {
+        let cmp = 0;
+        if (sortKey === 'size') cmp = a.size - b.size;
+        else if (sortKey === 'date') cmp = (a.lastModified || 0) - (b.lastModified || 0);
+        else cmp = a.name.localeCompare(b.name);
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
+      const shown = sorted.slice(0, 100);
+      document.getElementById('tableTitle').textContent = `Daftar File (${shown.length}${sorted.length > 100 ? ` dari ${sorted.length.toLocaleString()}` : ''})`;
+      const tbody = document.getElementById('fileTableBody');
+      tbody.innerHTML = '';
+
+      if (!shown.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:28px;">Tidak ada file yang cocok.</td></tr>`;
+        return;
+      }
+
+      const selectAllCb = document.getElementById('selectAllFiles');
+      if (selectAllCb) selectAllCb.checked = false;
+
+      const maxSize = sorted[0]?.size || 1;
+      for (const f of shown) {
+        const tr = document.createElement('tr');
+        tr.className = 'file-row';
+        const dateStr = f.lastModified ? new Date(f.lastModified).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+        const barPct = maxSize > 0 ? Math.max(2, (f.size / maxSize) * 100) : 0;
+        const isChecked = selectedFilesSet.has(f);
+
+        tr.innerHTML = `
+          <td style="padding-right:4px;"><input type="checkbox" class="row-cb" ${isChecked ? 'checked' : ''} style="accent-color:var(--accent); cursor:pointer;" /></td>
+          <td>
+            <div class="file-cell">
+              <div class="file-name-row">
+                <span class="file-name">${escapeHtml(f.name)}</span>
+                ${activeRootPath ? `<button type="button" class="btn-finder">Finder</button><button type="button" class="btn-trash">Trash</button>` : ''}
+              </div>
+              <span class="file-path mono">${escapeHtml(f.path)}</span>
+            </div>
+          </td>
+          <td><span class="cat-tag tag-${f.category}">${CATEGORY_META[f.category].label}</span></td>
+          <td class="text-right">
+            <div class="size-wrap">
+              <div class="size-bar"><div class="size-fill" style="width:${barPct.toFixed(1)}%"></div></div>
+              <span class="mono" style="min-width:68px;">${formatBytes(f.size)}</span>
+            </div>
+          </td>
+          <td class="text-right mono" style="color:var(--text-secondary);font-size:12px;">${dateStr}</td>
+        `;
+
+        const cb = tr.querySelector('.row-cb');
+        cb.addEventListener('click', (e) => e.stopPropagation());
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedFilesSet.add(f);
+          else selectedFilesSet.delete(f);
+          updateBulkTrashUI();
+        });
+
+        tr.addEventListener('click', () => openPreview(f));
+        if (activeRootPath) {
+          tr.querySelector('.btn-finder')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const sep = activeRootPath.endsWith('/') ? '' : '/';
+            revealInFinder(`${activeRootPath}${sep}${f.path}`);
+          });
+          tr.querySelector('.btn-trash')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveToTrash(f);
+          });
+        }
+        tbody.appendChild(tr);
+      }
+
+      if (selectAllCb) {
+        selectAllCb.onchange = () => {
+          const allChecked = selectAllCb.checked;
+          tbody.querySelectorAll('.row-cb').forEach((cb, i) => {
+            cb.checked = allChecked;
+            if (allChecked) selectedFilesSet.add(shown[i]);
+            else selectedFilesSet.delete(shown[i]);
+          });
+          updateBulkTrashUI();
+        };
+      }
+    }
+
+    function updateBulkTrashUI() {
+      const btn = document.getElementById('btnBulkTrash');
+      if (!btn) return;
+      if (selectedFilesSet.size > 0 && activeRootPath) {
+        const sum = Array.from(selectedFilesSet).reduce((s, f) => s + f.size, 0);
+        btn.textContent = `Trash Terpilih (${selectedFilesSet.size} · ${formatBytes(sum)})`;
+        btn.style.display = 'inline-block';
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+
+    document.getElementById('btnBulkTrash')?.addEventListener('click', () => {
+      if (!activeRootPath || selectedFilesSet.size === 0) return;
+      const targets = Array.from(selectedFilesSet);
+      const sum = targets.reduce((s, f) => s + f.size, 0);
+      const sep = activeRootPath.endsWith('/') ? '' : '/';
+      const paths = targets.map(f => `${activeRootPath}${sep}${f.path}`);
+      confirmAction(
+        'Pindahkan File Terpilih ke Trash?',
+        `${targets.length} file (${formatBytes(sum)}) akan dipindahkan ke Trash macOS.`,
+        'Pindahkan ke Trash',
+        async () => {
+          try {
+            const res = await fetch('/api/trash', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ paths })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Gagal menghapus');
+            scannedFiles = scannedFiles.filter(f => !selectedFilesSet.has(f));
+            selectedFilesSet.clear();
+            const totalSize = scannedFiles.reduce((acc, f) => acc + f.size, 0);
+            document.getElementById('statTotalSize').textContent = formatBytes(totalSize);
+            document.getElementById('statTotalFiles').textContent = scannedFiles.length.toLocaleString();
+            renderScope();
+          } catch (err) { alert('Gagal: ' + err.message); }
+        }
+      );
+    });
+
+    document.getElementById('minSizeFilter')?.addEventListener('change', () => { if (scannedFiles.length) renderScope(); });
+    document.getElementById('ageFilter')?.addEventListener('change', () => { if (scannedFiles.length) renderScope(); });
+
+    // ==================== FOLDERS VIEW & FOLDER TRASH ====================
+    function renderFoldersView(scopedFiles, scopeSize) {
+      const children = buildChildren(scopedFiles, currentFolderPrefix);
+      document.getElementById('foldersTitle').textContent = `Subfolder & File (${children.length})`;
+      document.getElementById('foldersSizeLabel').textContent = formatBytes(scopeSize);
+      const tbody = document.getElementById('foldersTableBody');
+      tbody.innerHTML = '';
+
+      if (!children.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:28px;">Folder kosong.</td></tr>`;
+        return;
+      }
+
+      const shown = children.slice(0, 150);
+      for (const item of shown) {
+        const pct = scopeSize > 0 ? ((item.size / scopeSize) * 100).toFixed(1) : '0.0';
+        const tr = document.createElement('tr');
+        tr.className = 'file-row';
+        const itemCount = item.isDir ? `${item.files.length.toLocaleString()} file` : '1 file';
+        const sep = activeRootPath && !activeRootPath.endsWith('/') ? '/' : '';
+        const fullPath = activeRootPath ? `${activeRootPath}${sep}${item.isDir ? item.fullPath : item.file.path}` : '';
+
+        tr.innerHTML = `
+          <td>
+            <div class="file-cell">
+              <span class="file-name">${item.isDir ? '📁 ' : ''}${escapeHtml(item.name)}</span>
+              <span class="file-path mono">${pct}% dari folder ini</span>
+            </div>
+          </td>
+          <td class="text-right mono" style="color:var(--text-muted); font-size:12px;">${itemCount}</td>
+          <td class="text-right mono">${formatBytes(item.size)}</td>
+          <td class="text-right">
+            ${item.isDir ? `<button type="button" class="btn-finder btn-folder-open">Buka</button>` : `<button type="button" class="btn-finder btn-folder-prev">Preview</button>`}
+            ${fullPath ? `<button type="button" class="btn-finder btn-folder-finder">Finder</button><button type="button" class="btn-trash btn-folder-trash">Trash</button>` : ''}
+          </td>
+        `;
+
+        if (item.isDir) {
+          tr.querySelector('.btn-folder-open').onclick = (e) => { e.stopPropagation(); currentFolderPrefix = item.fullPath; renderScope(); };
+          tr.onclick = () => { currentFolderPrefix = item.fullPath; renderScope(); };
+        } else {
+          tr.querySelector('.btn-folder-prev').onclick = (e) => { e.stopPropagation(); openPreview(item.file); };
+          tr.onclick = () => openPreview(item.file);
+        }
+
+        if (fullPath) {
+          tr.querySelector('.btn-folder-finder').onclick = (e) => { e.stopPropagation(); revealInFinder(fullPath); };
+          tr.querySelector('.btn-folder-trash').onclick = (e) => {
+            e.stopPropagation();
+            if (!item.isDir) { moveToTrash(item.file); return; }
+            confirmAction(
+              'Hapus Seluruh Folder ke Trash?',
+              `Folder "${item.name}" (${item.files.length.toLocaleString()} file · ${formatBytes(item.size)}) akan dipindahkan ke Trash macOS.`,
+              'Pindahkan ke Trash',
+              async () => {
+                try {
+                  const res = await fetch('/api/trash', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: fullPath })
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.error || 'Gagal menghapus folder');
+                  const prefix = item.fullPath + '/';
+                  scannedFiles = scannedFiles.filter(f => !f.path.startsWith(prefix));
+                  const totalSize = scannedFiles.reduce((acc, f) => acc + f.size, 0);
+                  document.getElementById('statTotalSize').textContent = formatBytes(totalSize);
+                  document.getElementById('statTotalFiles').textContent = scannedFiles.length.toLocaleString();
+                  renderScope();
+                } catch (err) { alert('Gagal: ' + err.message); }
+              }
+            );
+          };
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ==================== DUPLICATES FINDER ====================
+    document.querySelectorAll('.dup-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        dupMode = btn.dataset.dmode;
+        document.querySelectorAll('.dup-mode-btn').forEach(b => {
+          const on = b.dataset.dmode === dupMode;
+          b.classList.toggle('active', on);
+          b.style.fontWeight = on ? '600' : '400';
+          b.style.color = on ? 'var(--text)' : 'var(--text-secondary)';
+        });
+      });
+    });
+
+    document.getElementById('btnRunDuplicates')?.addEventListener('click', runDuplicatesScan);
+
+    async function runDuplicatesScan() {
+      const container = document.getElementById('dupGroupsContainer');
+      const summary = document.getElementById('dupSummaryText');
+      if (!scannedFiles.length) return;
+
+      const scoped = getScopedFiles();
+      const sep = activeRootPath && !activeRootPath.endsWith('/') ? '/' : '';
+      container.innerHTML = `<p style="color:var(--text-muted); padding:12px;">Mencari file identik...</p>`;
+
+      let groups = [];
+      if (dupMode === 'hash') {
+        if (!activeRootPath) {
+          container.innerHTML = `<p style="color:var(--text-muted); padding:12px;">Mode Hash membutuhkan server lokal (server.py).</p>`;
+          return;
+        }
+        // Pre-group by size >= 1 MB in memory so we only hash same-size candidates
+        const bySize = new Map();
+        for (const f of scoped) {
+          if (f.size < 1000000) continue;
+          let arr = bySize.get(f.size);
+          if (!arr) { arr = []; bySize.set(f.size, arr); }
+          arr.push(f);
+        }
+        const candidates = [];
+        for (const arr of bySize.values()) {
+          if (arr.length >= 2) {
+            for (const f of arr) candidates.push({ path: `${activeRootPath}${sep}${f.path}`, size: f.size });
+          }
+        }
+        if (!candidates.length) {
+          summary.textContent = '0 grup duplikat (>= 1 MB)';
+          container.innerHTML = `<p style="color:var(--text-muted); padding:12px;">Tidak ditemukan file >= 1 MB berukuran sama.</p>`;
+          return;
+        }
+        summary.textContent = `Memverifikasi hash ${candidates.length.toLocaleString()} kandidat...`;
+        try {
+          const res = await fetch('/api/duplicates', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ candidates: candidates.slice(0, 3000) })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal cek duplikat');
+          const fileByFull = new Map(scoped.map(f => [`${activeRootPath}${sep}${f.path}`, f]));
+          groups = (data.groups || []).map(g => ({
+            label: `SHA-256 · ${g.hash}`,
+            size: g.size,
+            wasted: g.wasted,
+            files: g.paths.map(p => fileByFull.get(p)).filter(Boolean)
+          })).filter(g => g.files.length >= 2);
+        } catch (err) {
+          container.innerHTML = `<p style="color:#fb7185; padding:12px;">${escapeHtml(err.message)}</p>`;
+          return;
+        }
+      } else {
+        const minSz = dupMode === 'size' ? 1000000 : 100000;
+        const map = new Map();
+        for (const f of scoped) {
+          if (f.size < minSz) continue;
+          const key = dupMode === 'size' ? String(f.size)
+            : dupMode === 'name_size' ? `${f.name.toLowerCase()}::${f.size}`
+            : f.name.toLowerCase();
+          let arr = map.get(key);
+          if (!arr) { arr = []; map.set(key, arr); }
+          arr.push(f);
+        }
+        for (const arr of map.values()) {
+          if (arr.length < 2) continue;
+          // Ensure they are actually in different folders
+          const dirs = new Set(arr.map(f => f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''));
+          if (dirs.size < 2 && dupMode === 'name') continue;
+          arr.sort((a, b) => b.size - a.size);
+          const totalSz = arr.reduce((s, f) => s + f.size, 0);
+          groups.push({
+            label: dupMode === 'size' ? `Ukuran ${formatBytes(arr[0].size)}` : arr[0].name,
+            size: arr[0].size,
+            wasted: totalSz - arr[0].size,
+            files: arr
+          });
+        }
+        groups.sort((a, b) => b.wasted - a.wasted);
+        groups = groups.slice(0, 120);
+      }
+
+      lastDupGroups = groups;
+      const dupCsvBtn = document.getElementById('btnExportDupCsv');
+      if (dupCsvBtn) dupCsvBtn.style.display = groups.length ? 'inline-block' : 'none';
+      const totalWasted = groups.reduce((s, g) => s + g.wasted, 0);
+      summary.textContent = `${groups.length} grup · potensi hemat ${formatBytes(totalWasted)}`;
+      container.innerHTML = '';
+
+      if (!groups.length) {
+        container.innerHTML = `<p style="color:var(--text-muted); padding:12px;">Tidak ditemukan file duplikat pada mode ini.</p>`;
+        return;
+      }
+
+      for (const g of groups) {
+        const card = document.createElement('div');
+        card.className = 'dup-group';
+        const sortedFiles = [...g.files].sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+        const trashTargets = sortedFiles.slice(1); // keep newest
+
+        card.innerHTML = `
+          <div class="dup-group-hdr">
+            <div>
+              <strong>${escapeHtml(g.label)}</strong>
+              <span class="mono" style="color:var(--text-muted); margin-left:8px;">${sortedFiles.length} file · hemat ${formatBytes(g.wasted)}</span>
+            </div>
+            ${activeRootPath ? `<button type="button" class="btn-trash btn-keep-one">Sisakan 1 Terbaru &amp; Trash ${trashTargets.length}</button>` : ''}
+          </div>
+          <div class="dup-rows"></div>
+        `;
+
+        if (activeRootPath) {
+          card.querySelector('.btn-keep-one').onclick = () => {
+            const paths = trashTargets.map(f => `${activeRootPath}${sep}${f.path}`);
+            confirmAction(
+              'Sisakan 1 & Hapus Duplikat?',
+              `Menyisakan "${sortedFiles[0].path}" dan memindahkan ${trashTargets.length} duplikat (${formatBytes(g.wasted)}) ke Trash.`,
+              'Pindahkan ke Trash',
+              async () => {
+                try {
+                  const res = await fetch('/api/trash', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ paths })
+                  });
+                  const d = await res.json();
+                  if (!res.ok) throw new Error(d.error || 'Gagal');
+                  const delSet = new Set(trashTargets);
+                  scannedFiles = scannedFiles.filter(f => !delSet.has(f));
+                  renderScope();
+                  runDuplicatesScan();
+                } catch (err) { alert('Gagal: ' + err.message); }
+              }
+            );
+          };
+        }
+
+        const rowsWrap = card.querySelector('.dup-rows');
+        sortedFiles.forEach((f, idx) => {
+          const r = document.createElement('div');
+          r.className = 'dup-row';
+          r.innerHTML = `
+            <div style="min-width:0; display:flex; align-items:center; gap:8px;">
+              ${idx === 0 ? `<span class="cat-tag tag-image" style="font-size:9.5px;">TERBARU</span>` : ''}
+              <span class="mono" style="color:var(--text-secondary); word-break:break-all;">${escapeHtml(f.path)}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <span class="mono" style="color:var(--text-muted);">${formatBytes(f.size)}</span>
+              ${activeRootPath ? `<button type="button" class="btn-finder btn-dup-f">Finder</button><button type="button" class="btn-trash btn-dup-t">Trash</button>` : ''}
+            </div>
+          `;
+          r.onclick = () => openPreview(f);
+          if (activeRootPath) {
+            r.querySelector('.btn-dup-f').onclick = (e) => { e.stopPropagation(); revealInFinder(`${activeRootPath}${sep}${f.path}`); };
+            r.querySelector('.btn-dup-t').onclick = (e) => { e.stopPropagation(); moveToTrash(f); };
+          }
+          rowsWrap.appendChild(r);
+        });
+        container.appendChild(card);
+      }
+    }
+
+    // ==================== SNAPSHOT DIFF ====================
+    async function checkSnapshotDiff(rootPath) {
+      const btn = document.getElementById('btnSnapshotDiff');
+      if (!btn) return;
+      try {
+        const res = await fetch(`/api/snapshot-diff?path=${encodeURIComponent(rootPath)}`);
+        const data = await res.json();
+        if (data.hasPrev) {
+          prevSnapshotData = data;
+          btn.style.display = 'inline-block';
+        } else {
+          prevSnapshotData = null;
+          btn.style.display = 'none';
+        }
+      } catch {
+        btn.style.display = 'none';
+      }
+    }
+
+    document.getElementById('btnSnapshotDiff')?.addEventListener('click', () => {
+      if (!prevSnapshotData || !scannedFiles.length) return;
+      const curFolders = {};
+      let curTotal = 0;
+      for (const f of scannedFiles) {
+        curTotal += f.size;
+        const top = f.path.includes('/') ? f.path.split('/', 1)[0] : '(root files)';
+        curFolders[top] = (curFolders[top] || 0) + f.size;
+      }
+      const allKeys = new Set([...Object.keys(curFolders), ...Object.keys(prevSnapshotData.folders || {})]);
+      const diffs = [];
+      for (const k of allKeys) {
+        const delta = (curFolders[k] || 0) - ((prevSnapshotData.folders || {})[k] || 0);
+        if (Math.abs(delta) >= 100000) diffs.push({ name: k, delta, cur: curFolders[k] || 0 });
+      }
+      diffs.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+      const totalDelta = curTotal - (prevSnapshotData.totalSize || 0);
+      const prevTime = prevSnapshotData.cachedAt ? new Date(prevSnapshotData.cachedAt).toLocaleString('id-ID') : '-';
+      const sign = totalDelta >= 0 ? '+' : '-';
+      const body = document.getElementById('diffBody');
+      body.innerHTML = `
+        <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:12.5px;">
+          <span style="color:var(--text-secondary);">Dibandingkan scan: ${escapeHtml(prevTime)}</span>
+          <strong class="mono" style="color:${totalDelta > 0 ? '#fb7185' : '#34d399'};">${sign}${formatBytes(Math.abs(totalDelta))}</strong>
+        </div>
+        ${diffs.length ? diffs.slice(0, 30).map(d => {
+          const s = d.delta >= 0 ? '+' : '-';
+          const c = d.delta > 0 ? '#fb7185' : '#34d399';
+          return `<div class="diff-row"><span>${escapeHtml(d.name)}</span><span class="mono" style="color:${c};">${s}${formatBytes(Math.abs(d.delta))}</span></div>`;
+        }).join('') : '<p style="color:var(--text-muted);font-size:12.5px;">Tidak ada perubahan signifikan (>= 100 KB).</p>'}
+      `;
+      document.getElementById('diffBackdrop').classList.add('open');
+    });
+
+    document.getElementById('diffCloseBtn')?.addEventListener('click', () => document.getElementById('diffBackdrop').classList.remove('open'));
+    document.getElementById('diffBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'diffBackdrop') document.getElementById('diffBackdrop').classList.remove('open');
+    });
+
+    // ==================== EXPORT CSV ====================
+    function downloadCsv(filename, headers, rows) {
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(esc).join(',')];
+      for (const r of rows) lines.push(r.map(esc).join(','));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnExportCsv')?.addEventListener('click', () => {
+      const list = getScopedFiles();
+      if (!list.length) return;
+      const sorted = [...list].sort((a, b) => b.size - a.size).slice(0, 50000);
+      const rows = sorted.map(f => [
+        f.name,
+        f.path,
+        CATEGORY_META[f.category]?.label || f.category,
+        f.size,
+        formatBytes(f.size),
+        f.lastModified ? new Date(f.lastModified).toISOString() : ''
+      ]);
+      downloadCsv(`disklens-${rootName || 'files'}.csv`, ['Name', 'Path', 'Category', 'SizeBytes', 'SizeFormatted', 'LastModified'], rows);
+    });
+
+    let lastDupGroups = [];
+    document.getElementById('btnExportDupCsv')?.addEventListener('click', () => {
+      if (!lastDupGroups.length) return;
+      const rows = [];
+      for (const g of lastDupGroups) {
+        for (const f of g.files) {
+          rows.push([g.label, f.name, f.path, f.size, formatBytes(f.size), f.lastModified ? new Date(f.lastModified).toISOString() : '']);
+        }
+      }
+      downloadCsv(`disklens-duplicates-${rootName || 'scan'}.csv`, ['Group', 'Name', 'Path', 'SizeBytes', 'SizeFormatted', 'LastModified'], rows);
+    });
+
+    // ==================== EMPTY FOLDER FINDER ====================
+    document.getElementById('emptyFoldersCloseBtn')?.addEventListener('click', () => document.getElementById('emptyFoldersBackdrop').classList.remove('open'));
+    document.getElementById('emptyFoldersBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'emptyFoldersBackdrop') document.getElementById('emptyFoldersBackdrop').classList.remove('open');
+    });
+
+    document.getElementById('btnEmptyFolders')?.addEventListener('click', async () => {
+      if (!activeRootPath) { alert('Fitur Empty Folders membutuhkan server lokal (server.py).'); return; }
+      const sep = activeRootPath.endsWith('/') ? '' : '/';
+      const target = currentFolderPrefix ? `${activeRootPath}${sep}${currentFolderPrefix}` : activeRootPath;
+      const backdrop = document.getElementById('emptyFoldersBackdrop');
+      const body = document.getElementById('emptyFoldersBody');
+      const trashAllBtn = document.getElementById('btnTrashAllEmpty');
+      document.getElementById('emptyFoldersTitle').textContent = `Folder Kosong di ${currentFolderPrefix || rootName}`;
+      body.innerHTML = `<p style="color:var(--text-muted); padding:12px;">Memindai folder kosong...</p>`;
+      trashAllBtn.style.display = 'none';
+      backdrop.classList.add('open');
+
+      try {
+        const res = await fetch(`/api/empty-folders?path=${encodeURIComponent(target)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memindai folder kosong');
+        let folders = data.folders || [];
+
+        function renderEmptyList() {
+          if (!folders.length) {
+            trashAllBtn.style.display = 'none';
+            body.innerHTML = `<p style="color:var(--text-muted); padding:12px;">Tidak ditemukan folder kosong.</p>`;
+            return;
+          }
+          trashAllBtn.style.display = 'inline-block';
+          trashAllBtn.textContent = `Trash Semua (${folders.length})`;
+          body.innerHTML = '';
+          for (const fp of folders) {
+            const row = document.createElement('div');
+            row.className = 'diff-row';
+            row.innerHTML = `
+              <span class="mono" style="color:var(--text-secondary); word-break:break-all; padding-right:10px;">${escapeHtml(fp)}</span>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="btn-finder btn-ef-f">Finder</button>
+                <button type="button" class="btn-trash btn-ef-t">Trash</button>
+              </div>
+            `;
+            row.querySelector('.btn-ef-f').onclick = () => revealInFinder(fp);
+            row.querySelector('.btn-ef-t').onclick = () => {
+              confirmAction('Pindahkan Folder Kosong ke Trash?', `"${fp}" akan dipindahkan ke Trash macOS.`, 'Pindahkan ke Trash', async () => {
+                await fetch('/api/trash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: fp }) });
+                folders = folders.filter(x => x !== fp);
+                renderEmptyList();
+              });
+            };
+            body.appendChild(row);
+          }
+        }
+
+        trashAllBtn.onclick = () => {
+          confirmAction('Hapus Semua Folder Kosong?', `${folders.length} folder kosong akan dipindahkan ke Trash macOS.`, 'Pindahkan ke Trash', async () => {
+            await fetch('/api/trash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths: folders }) });
+            folders = [];
+            renderEmptyList();
+          });
+        };
+
+        renderEmptyList();
+      } catch (err) {
+        body.innerHTML = `<p style="color:#fb7185; padding:12px;">${escapeHtml(err.message)}</p>`;
+      }
+    });
+
+    // Quick Look Preview
+    async function openPreview(file) {
+      const backdrop = document.getElementById('previewBackdrop');
+      const body = document.getElementById('previewBody');
+      const badge = document.getElementById('previewBadge');
+      const title = document.getElementById('previewTitle');
+      const meta = document.getElementById('previewMeta');
+      const finderBtn = document.getElementById('previewFinderBtn');
+      const copyBtn = document.getElementById('previewCopyBtn');
+      const trashBtn = document.getElementById('previewTrashBtn');
+
+      if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
+      badge.className = `cat-tag tag-${file.category}`;
+      badge.textContent = CATEGORY_META[file.category].label;
+      title.textContent = file.name;
+      meta.textContent = formatBytes(file.size);
+      body.innerHTML = `<span style="color:var(--text-muted)">Memuat preview...</span>`;
+      backdrop.classList.add('open');
+
+      const fullPath = activeRootPath ? `${activeRootPath.endsWith('/') ? activeRootPath : activeRootPath + '/'}${file.path}` : '';
+      copyBtn.textContent = 'Salin Path';
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(fullPath || file.path);
+          copyBtn.textContent = 'Tersalin!';
+          setTimeout(() => { copyBtn.textContent = 'Salin Path'; }, 1200);
+        } catch {}
+      };
+
+      if (fullPath) {
+        finderBtn.style.display = 'inline-block';
+        finderBtn.onclick = () => revealInFinder(fullPath);
+        trashBtn.style.display = 'inline-block';
+        trashBtn.onclick = () => moveToTrash(file);
+      } else {
+        finderBtn.style.display = 'none';
+        trashBtn.style.display = 'none';
+      }
+
+      const ext = getExt(file.name);
+      const isText = TEXT_EXTS.has(ext);
+      let fileUrl = '';
+      if (fullPath) fileUrl = `/api/file?path=${encodeURIComponent(fullPath)}`;
+      else if (file.fileObj) { activeObjectUrl = URL.createObjectURL(file.fileObj); fileUrl = activeObjectUrl; }
+
+      if (!fileUrl) {
+        body.innerHTML = `<div class="preview-fallback"><strong>Preview tidak tersedia</strong><span class="mono">${escapeHtml(file.path)}</span></div>`;
+        return;
+      }
+
+      if (file.category === 'image') body.innerHTML = `<img src="${fileUrl}" alt="${escapeHtml(file.name)}" />`;
+      else if (file.category === 'video') body.innerHTML = `<video src="${fileUrl}" controls autoplay muted playsinline></video>`;
+      else if (file.category === 'audio') body.innerHTML = `<audio src="${fileUrl}" controls autoplay></audio>`;
+      else if (ext === 'pdf') body.innerHTML = `<iframe src="${fileUrl}" title="${escapeHtml(file.name)}"></iframe>`;
+      else if (isText) {
+        try {
+          let text = '', truncated = false;
+          if (fullPath) {
+            const res = await fetch(`/api/file?mode=text&path=${encodeURIComponent(fullPath)}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Gagal membaca file');
+            text = data.text; truncated = data.truncated;
+          } else {
+            const slice = file.fileObj.slice(0, 131072);
+            truncated = file.fileObj.size > 131072;
+            text = await slice.text();
+          }
+          body.innerHTML = `<pre class="preview-code">${escapeHtml(text)}${truncated ? '\n\n... [ditampilkan 128 KB pertama]' : ''}</pre>`;
+        } catch (err) {
+          body.innerHTML = `<div class="preview-fallback"><strong>Gagal memuat teks</strong><span>${escapeHtml(err.message)}</span></div>`;
+        }
+      } else {
+        const dateStr = file.lastModified ? new Date(file.lastModified).toLocaleString('id-ID') : '-';
+        body.innerHTML = `<div class="preview-fallback"><strong>Format biner / arsip tidak memiliki preview langsung</strong><span class="mono">${escapeHtml(fullPath || file.path)}</span><span>Ukuran: ${formatBytes(file.size)} · Diubah: ${dateStr}</span></div>`;
+      }
+    }
+
+    function closePreview() {
+      document.getElementById('previewBackdrop').classList.remove('open');
+      document.getElementById('previewBody').innerHTML = '';
+      if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
+    }
+
+    document.getElementById('previewCloseBtn').addEventListener('click', closePreview);
+    document.getElementById('previewBackdrop').addEventListener('click', (e) => { if (e.target.id === 'previewBackdrop') closePreview(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closePreview(); closeConfirm(false); return; }
+      const tag = document.activeElement?.tagName;
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA';
+      if ((e.key === '/' && !inInput) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        if (currentAppMode === 'storage') document.getElementById('searchFilter').focus();
+        else if (currentAppMode === 'apps') document.getElementById('appFilterInput').focus();
+      } else if (
+        e.key === 'Backspace' && !inInput && currentAppMode === 'storage' &&
+        !document.getElementById('previewBackdrop').classList.contains('open') &&
+        !document.getElementById('confirmBackdrop').classList.contains('open') &&
+        currentFolderPrefix
+      ) {
+        e.preventDefault();
+        document.getElementById('btnBackDir').click();
+      }
+    });
+
+    function updateSortArrows() {
+      document.querySelectorAll('.sort-arrow').forEach(el => {
+        el.textContent = el.dataset.arrow === sortKey ? (sortDir === 'asc' ? '↑' : '↓') : '';
+      });
+    }
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.dataset.sort;
+        if (sortKey === k) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+        else { sortKey = k; sortDir = k === 'name' ? 'asc' : 'desc'; }
+        updateSortArrows();
+        renderFileTable(getScopedFiles());
+      });
+    });
+
+    document.getElementById('searchFilter').addEventListener('input', () => {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => { if (scannedFiles.length > 0) renderScope(); }, 180);
+    });
+
+    // Move to Trash
+    function moveToTrash(file) {
+      if (!activeRootPath) return;
+      const sep = activeRootPath.endsWith('/') ? '' : '/';
+      const fullPath = `${activeRootPath}${sep}${file.path}`;
+      confirmAction(
+        'Pindahkan ke Trash?',
+        `File "${file.name}" (${formatBytes(file.size)}) akan dipindahkan ke Trash macOS.`,
+        'Pindahkan ke Trash',
+        async () => {
+          try {
+            const res = await fetch('/api/trash', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: fullPath })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Gagal memindahkan ke Trash');
+            scannedFiles = scannedFiles.filter(item => item !== file);
+            closePreview();
+            const totalSize = scannedFiles.reduce((acc, f) => acc + f.size, 0);
+            document.getElementById('statTotalSize').textContent = formatBytes(totalSize);
+            document.getElementById('statTotalFiles').textContent = scannedFiles.length.toLocaleString();
+            renderScope();
+          } catch (err) { alert('Gagal memindahkan ke Trash: ' + err.message); }
+        }
+      );
+    }
+
+    // ==================== APPS TAB ====================
+    async function loadApps() {
+      setScanningUI(true, 'Memindai /Applications & file pendukung di ~/Library...');
+      try {
+        const res = await fetch('/api/apps');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat aplikasi');
+        appsList = data.apps || [];
+        appsLoaded = true;
+        if (!selectedAppPath && appsList.length > 0) selectedAppPath = appsList[0].path;
+        renderAppsSidebar();
+        renderAppDetail();
+      } catch (err) {
+        document.getElementById('appsDetailPane').innerHTML = `<div class="empty-canvas"><p style="color:#fb7185">${escapeHtml(err.message)}</p></div>`;
+      } finally {
+        setScanningUI(false);
+      }
+    }
+
+    document.getElementById('btnRescanApps').addEventListener('click', loadApps);
+    document.getElementById('appFilterInput').addEventListener('input', renderAppsSidebar);
+    document.getElementById('sortAppsLargest').addEventListener('click', () => {
+      appsSortBy = 'size';
+      document.getElementById('sortAppsLargest').style.color = 'var(--text)';
+      document.getElementById('sortAppsName').style.color = 'var(--text-secondary)';
+      renderAppsSidebar();
+    });
+    document.getElementById('sortAppsName').addEventListener('click', () => {
+      appsSortBy = 'name';
+      document.getElementById('sortAppsName').style.color = 'var(--text)';
+      document.getElementById('sortAppsLargest').style.color = 'var(--text-secondary)';
+      renderAppsSidebar();
+    });
+
+    function renderAppsSidebar() {
+      const q = document.getElementById('appFilterInput').value.toLowerCase().trim();
+      let list = appsList.filter(a => !q || a.name.toLowerCase().includes(q) || a.bundleId.toLowerCase().includes(q));
+      list = [...list].sort((a, b) => appsSortBy === 'name' ? a.name.localeCompare(b.name) : b.totalSize - a.totalSize);
+
+      const container = document.getElementById('appsSidebarList');
+      container.innerHTML = '';
+      for (const app of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `app-list-item ${app.path === selectedAppPath ? 'active' : ''}`;
+        const iconUrl = `/api/app-icon?path=${encodeURIComponent(app.path)}`;
+        btn.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <img src="${iconUrl}" class="app-mini-icon" alt="" onerror="this.style.display='none'" />
+            <div class="app-item-info">
+              <span class="app-item-name">${escapeHtml(app.name)}</span>
+              <span class="app-ver mono">${escapeHtml(app.version)}</span>
+            </div>
+          </div>
+          <span class="app-sz mono">${formatBytes(app.totalSize)}</span>
+        `;
+        btn.onclick = () => {
+          selectedAppPath = app.path;
+          renderAppsSidebar();
+          renderAppDetail();
+        };
+        container.appendChild(btn);
+      }
+      const totalAll = appsList.reduce((s, a) => s + a.totalSize, 0);
+      document.getElementById('appsCountText').textContent = `${appsList.length} applications`;
+      document.getElementById('appsTotalText').textContent = formatBytes(totalAll);
+    }
+
+    function renderAppDetail() {
+      const pane = document.getElementById('appsDetailPane');
+      const app = appsList.find(a => a.path === selectedAppPath);
+      if (!app) {
+        pane.innerHTML = `<div class="empty-canvas"><p style="color:var(--text-muted)">Pilih aplikasi di sebelah kiri.</p></div>`;
+        return;
+      }
+
+      const installedStr = app.installedMs ? new Date(app.installedMs).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+      const allItems = [
+        { label: 'Application Bundle (.app)', path: app.path, size: app.appSize },
+        ...app.supportFiles
+      ];
+
+      const heroIconUrl = `/api/app-icon?path=${encodeURIComponent(app.path)}`;
+      pane.innerHTML = `
+        <div class="app-hero">
+          <div class="app-hero-left">
+            <img src="${heroIconUrl}" class="app-hero-img" alt="" onerror="this.outerHTML='<div class=app-badge-icon>${escapeHtml(app.name.slice(0, 2).toUpperCase())}</div>'" />
+            <div class="app-hero-meta">
+              <h2>${escapeHtml(app.name)}</h2>
+              <p>Version ${escapeHtml(app.version)} · ${app.fileCount.toLocaleString()} files · installed ${installedStr} · <span class="mono">${escapeHtml(app.bundleId)}</span></p>
+              <div class="app-hero-path mono">${escapeHtml(app.path)}</div>
+            </div>
+          </div>
+          <div class="app-hero-actions">
+            <button class="pill-btn" id="appRevealBtn" type="button">Reveal</button>
+            <button class="pill-btn pill-danger" id="appUninstallBtn" type="button">Uninstall</button>
+          </div>
+        </div>
+
+        <div class="app-metrics-grid">
+          <div class="app-metric-card">
+            <span class="app-metric-label">Application</span>
+            <span class="app-metric-val mono">${formatBytes(app.appSize)}</span>
+            <span class="app-metric-sub">${app.fileCount.toLocaleString()} files</span>
+          </div>
+          <div class="app-metric-card">
+            <span class="app-metric-label">Support Files</span>
+            <span class="app-metric-val mono">${formatBytes(app.supportSize)}</span>
+            <span class="app-metric-sub">${app.supportFiles.length} locations</span>
+          </div>
+          <div class="app-metric-card">
+            <span class="app-metric-label">Total Footprint</span>
+            <span class="app-metric-val mono" style="color:var(--accent)">${formatBytes(app.totalSize)}</span>
+            <span class="app-metric-sub">App + Support</span>
+          </div>
+          <div class="app-metric-card">
+            <span class="app-metric-label">Frees on Uninstall</span>
+            <span class="app-metric-val mono" id="appFreesVal">${formatBytes(app.totalSize)}</span>
+            <span class="app-metric-sub" id="appSelectedSub">${allItems.length} of ${allItems.length} selected</span>
+          </div>
+        </div>
+
+        <div class="support-panel">
+          <div class="support-panel-hdr">
+            <span class="sidebar-section-label" style="margin:0;">Files This App Holds</span>
+            <div style="display:flex; gap:10px;">
+              <button class="crumb" id="appSelectAll" type="button" style="color:var(--accent);">Select all</button>
+              <button class="crumb" id="appSelectNone" type="button">None</button>
+            </div>
+          </div>
+          <div id="appHoldList"></div>
+        </div>
+      `;
+
+      const holdList = document.getElementById('appHoldList');
+      const selectedSet = new Set(allItems.map(i => i.path));
+
+      function updateSelectedStats() {
+        const sum = allItems.filter(i => selectedSet.has(i.path)).reduce((s, i) => s + i.size, 0);
+        document.getElementById('appFreesVal').textContent = formatBytes(sum);
+        document.getElementById('appSelectedSub').textContent = `${selectedSet.size} of ${allItems.length} selected`;
+      }
+
+      for (const item of allItems) {
+        const isPlist = item.path.endsWith('.plist');
+        const row = document.createElement('div');
+        row.className = 'support-row';
+        row.innerHTML = `
+          <div class="support-left">
+            <input type="checkbox" checked />
+            <div class="support-clickable" style="cursor:${isPlist ? 'default' : 'pointer'};">
+              <div class="support-label">${escapeHtml(item.label)}</div>
+              <div class="support-path mono">${escapeHtml(item.path)}</div>
+            </div>
+          </div>
+          <div class="support-right">
+            <span class="mono" style="font-size:12px;">${formatBytes(item.size)}</span>
+            ${!isPlist ? `<button type="button" class="btn-finder btn-open-storage" title="Buka & periksa isi folder ini di Treemap">Buka</button>` : ''}
+            <button type="button" class="btn-finder btn-reveal-item">Finder</button>
+          </div>
+        `;
+        const cb = row.querySelector('input');
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedSet.add(item.path);
+          else selectedSet.delete(item.path);
+          updateSelectedStats();
+        });
+        if (!isPlist) {
+          row.querySelector('.btn-open-storage').addEventListener('click', () => inspectFolderInStorage(item.path));
+          row.querySelector('.support-clickable').addEventListener('click', () => inspectFolderInStorage(item.path));
+        }
+        row.querySelector('.btn-reveal-item').addEventListener('click', () => revealInFinder(item.path));
+        holdList.appendChild(row);
+      }
+
+      document.getElementById('appSelectAll').onclick = () => {
+        holdList.querySelectorAll('input').forEach((cb, i) => { cb.checked = true; selectedSet.add(allItems[i].path); });
+        updateSelectedStats();
+      };
+      document.getElementById('appSelectNone').onclick = () => {
+        holdList.querySelectorAll('input').forEach(cb => { cb.checked = false; });
+        selectedSet.clear();
+        updateSelectedStats();
+      };
+      document.getElementById('appRevealBtn').onclick = () => revealInFinder(app.path);
+      document.getElementById('appUninstallBtn').onclick = () => {
+        const paths = Array.from(selectedSet);
+        if (!paths.length) { alert('Pilih minimal 1 item untuk dihapus.'); return; }
+        const total = allItems.filter(i => selectedSet.has(i.path)).reduce((s, i) => s + i.size, 0);
+        confirmAction(
+          `Uninstall ${app.name}?`,
+          `${paths.length} item (${formatBytes(total)}) akan dipindahkan ke Trash macOS.`,
+          'Pindahkan ke Trash',
+          async () => {
+            try {
+              const res = await fetch('/api/trash', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ paths })
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || 'Gagal menghapus');
+              if (selectedSet.has(app.path)) {
+                appsList = appsList.filter(a => a.path !== app.path);
+                selectedAppPath = appsList[0]?.path || '';
+              } else {
+                app.supportFiles = app.supportFiles.filter(sf => !selectedSet.has(sf.path));
+                app.supportSize = app.supportFiles.reduce((s, sf) => s + sf.size, 0);
+                app.totalSize = app.appSize + app.supportSize;
+              }
+              renderAppsSidebar();
+              renderAppDetail();
+            } catch (err) { alert('Gagal uninstall: ' + err.message); }
+          }
+        );
+      };
+    }
+
+    // ==================== DEV TAB ====================
+    let devPruners = [];
+
+    async function loadDevCaches() {
+      setScanningUI(true, 'Memindai cache developer, Docker, Homebrew & Simulator...');
+      try {
+        const res = await fetch('/api/dev');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memindai Dev caches');
+        devItems = data.items || [];
+        devPruners = data.pruners || [];
+        devLoaded = true;
+        renderDevPruners();
+        renderDevTable();
+      } catch (err) {
+        document.getElementById('devTableBody').innerHTML = `<tr><td colspan="4" style="padding:24px;color:#fb7185">${escapeHtml(err.message)}</td></tr>`;
+      } finally {
+        setScanningUI(false);
+      }
+    }
+
+    function renderDevPruners() {
+      const grid = document.getElementById('devPrunersGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      if (!devPruners.length) {
+        grid.style.display = 'none';
+        return;
+      }
+      grid.style.display = 'grid';
+      for (const p of devPruners) {
+        const card = document.createElement('div');
+        card.className = 'app-metric-card';
+        card.style.flexDirection = 'row';
+        card.style.alignItems = 'center';
+        card.style.justifyContent = 'space-between';
+        card.style.gap = '10px';
+        card.innerHTML = `
+          <div style="min-width:0;">
+            <div style="font-size:12.5px; font-weight:600; color:var(--text);">${escapeHtml(p.name)}</div>
+            <div style="font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(p.status)}">${escapeHtml(p.status)}</div>
+          </div>
+          <button type="button" class="btn-trash btn-prune-tool" ${p.available ? '' : 'disabled style="opacity:0.4; cursor:default;"'}>${escapeHtml(p.actionLabel)}</button>
+        `;
+        if (p.available) {
+          card.querySelector('.btn-prune-tool').onclick = () => {
+            confirmAction(
+              `Jalankan ${p.actionLabel}?`,
+              `Membersihkan "${p.name}" (${p.status}).`,
+              p.actionLabel,
+              async () => {
+                setScanningUI(true, `Membersihkan ${p.name}...`);
+                try {
+                  const res = await fetch('/api/dev-prune', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: p.id })
+                  });
+                  const d = await res.json();
+                  if (!res.ok) throw new Error(d.error || 'Gagal prune');
+                  loadDevCaches();
+                } catch (err) {
+                  setScanningUI(false);
+                  alert('Gagal: ' + err.message);
+                }
+              }
+            );
+          };
+        }
+        grid.appendChild(card);
+      }
+    }
+
+    document.getElementById('btnRescanDev').addEventListener('click', loadDevCaches);
+
+    function inspectFolderInStorage(folderPath) {
+      switchAppMode('storage');
+      const input = document.getElementById('serverPathInput');
+      if (input) input.value = folderPath;
+      scanServerPath(folderPath);
+    }
+
+    function renderDevTable() {
+      const total = devItems.reduce((s, i) => s + i.size, 0);
+      document.getElementById('devTotalSize').textContent = formatBytes(total);
+      document.getElementById('devItemCount').textContent = devItems.length;
+      document.getElementById('devHeaderSize').textContent = formatBytes(total);
+
+      const tbody = document.getElementById('devTableBody');
+      tbody.innerHTML = '';
+      if (!devItems.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:28px;">Tidak ada cache developer besar ditemukan.</td></tr>`;
+        return;
+      }
+
+      for (const item of devItems) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="file-cell">
+              <span class="file-name">${escapeHtml(item.name)}</span>
+              <span class="file-path mono">${escapeHtml(item.path)}</span>
+            </div>
+          </td>
+          <td><span class="cat-tag tag-code">${escapeHtml(item.kind)}</span></td>
+          <td class="text-right mono">${formatBytes(item.size)}</td>
+          <td class="text-right">
+            <button type="button" class="btn-finder btn-open-dev">Buka</button>
+            <button type="button" class="btn-finder btn-reveal-dev">Finder</button>
+            <button type="button" class="btn-trash">Trash</button>
+          </td>
+        `;
+        tr.querySelector('.btn-open-dev').onclick = () => inspectFolderInStorage(item.path);
+        tr.querySelector('.btn-reveal-dev').onclick = () => revealInFinder(item.path);
+        tr.querySelector('.btn-trash').onclick = () => {
+          confirmAction(
+            'Hapus Cache Developer?',
+            `"${item.name}" (${formatBytes(item.size)}) akan dipindahkan ke Trash macOS.`,
+            'Pindahkan ke Trash',
+            async () => {
+              try {
+                const res = await fetch('/api/trash', {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ path: item.path })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Gagal menghapus');
+                devItems = devItems.filter(d => d !== item);
+                renderDevTable();
+              } catch (err) { alert('Gagal: ' + err.message); }
+            }
+          );
+        };
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ==================== SYSTEM TAB (Live 1s Telemetry) ====================
+    let sysPollTimer = null;
+    let prevNetSample = null;
+    let prevDiskSample = null;
+    const sysHistory = {
+      cpu: new Array(36).fill(0),
+      mem: new Array(36).fill(0),
+      net: new Array(36).fill(0)
+    };
+
+    function renderSparklineHtml(values, maxVal, color) {
+      const safeMax = Math.max(maxVal, 1);
+      return values.map(v => {
+        const h = Math.max(4, Math.min(100, Math.round((v / safeMax) * 100)));
+        return `<div class="spark-bar" style="height:${h}%; background:${color};"></div>`;
+      }).join('');
+    }
+
+    async function loadSystemInfo() {
+      const wrap = document.getElementById('systemWrap');
+      try {
+        const res = await fetch('/api/system');
+        const s = await res.json();
+        if (!res.ok) throw new Error(s.error || 'Gagal membaca sistem');
+
+        // Update THIS MAC sidebar
+        document.getElementById('sysMacInfo').innerHTML = `
+          <div class="this-mac-row"><span>Name</span><span class="mono">${escapeHtml(s.cpu.name)}</span></div>
+          <div class="this-mac-row"><span>macOS</span><span class="mono">${escapeHtml(s.cpu.os)}</span></div>
+          <div class="this-mac-row"><span>Chip</span><span class="mono">${escapeHtml(s.cpu.brand)}</span></div>
+          <div class="this-mac-row"><span>Cores</span><span class="mono">${s.cpu.cores}${s.cpu.pCores ? ` (${s.cpu.pCores}P+${s.cpu.eCores}E)` : ''}</span></div>
+          <div class="this-mac-row"><span>Uptime</span><span class="mono">${escapeHtml(s.cpu.uptime)}</span></div>
+        `;
+
+        const memPct = s.memory.total > 0 ? Math.round((s.memory.used / s.memory.total) * 100) : 0;
+        const stoPct = s.storage.total > 0 ? Math.round((s.storage.used / s.storage.total) * 100) : 0;
+        const battPct = s.battery.percent ?? 0;
+
+        // Live network throughput delta (Bytes/sec)
+        let rxRate = 0, txRate = 0;
+        if (prevNetSample && s.ts > prevNetSample.ts) {
+          const dt = s.ts - prevNetSample.ts;
+          rxRate = Math.max(0, Math.round((s.network.rxBytes - prevNetSample.rx) / dt));
+          txRate = Math.max(0, Math.round((s.network.txBytes - prevNetSample.tx) / dt));
+        }
+        prevNetSample = { ts: s.ts, rx: s.network.rxBytes, tx: s.network.txBytes };
+
+        // Live Disk I/O delta (MB/s & IOPS)
+        let diskMbps = 0, diskIops = 0;
+        if (s.diskIo && prevDiskSample && s.ts > prevDiskSample.ts) {
+          const dt = s.ts - prevDiskSample.ts;
+          diskMbps = Math.max(0, (s.diskIo.totalMb - prevDiskSample.mb) / dt);
+          diskIops = Math.max(0, Math.round((s.diskIo.xfrs - prevDiskSample.xfrs) / dt));
+        }
+        if (s.diskIo) {
+          prevDiskSample = { ts: s.ts, mb: s.diskIo.totalMb, xfrs: s.diskIo.xfrs };
+        }
+
+        sysHistory.cpu.push(s.cpu.usedPct); if (sysHistory.cpu.length > 36) sysHistory.cpu.shift();
+        sysHistory.mem.push(memPct); if (sysHistory.mem.length > 36) sysHistory.mem.shift();
+        sysHistory.net.push(rxRate + txRate); if (sysHistory.net.length > 36) sysHistory.net.shift();
+        const maxNetHist = Math.max(...sysHistory.net, 1024);
+
+        const procRowsHtml = (s.processes || []).map(p => {
+          const barW = Math.min(100, Math.round(p.cpu));
+          const actionHtml = p.protected
+            ? `<span style="font-size:11px; color:var(--text-muted);">protected</span>`
+            : `<button type="button" class="btn-trash btn-quit-proc" data-pid="${p.pid}" data-name="${escapeHtml(p.name)}">Quit</button>`;
+          return `
+            <tr>
+              <td><span class="file-name">${escapeHtml(p.name)}</span></td>
+              <td class="text-right mono" style="color:var(--text-muted);">${p.pid}</td>
+              <td class="text-right mono">
+                <span class="cpu-mini-bar"><span class="cpu-mini-fill" style="width:${barW}%"></span></span>
+                <span style="min-width:44px;display:inline-block;">${p.cpu.toFixed(1)}%</span>
+              </td>
+              <td class="text-right mono">${formatBytes(p.memBytes)}</td>
+              <td class="text-right">${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+
+        wrap.innerHTML = `
+          <div class="sys-tiles-3">
+            <div class="sys-tile">
+              <div class="sys-tile-top">
+                <div><span class="sys-tile-val mono" style="color:#60a5fa">${s.cpu.usedPct}%</span><span class="sys-tile-title">Processor</span></div>
+                <span class="sys-tile-sub mono">${s.cpu.cores} cores</span>
+              </div>
+              <div class="sparkline">${renderSparklineHtml(sysHistory.cpu, 100, '#3b82f6')}</div>
+              <div class="sys-tile-foot"><span>2 MIN AGO</span><span>NOW</span></div>
+            </div>
+
+            <div class="sys-tile">
+              <div class="sys-tile-top">
+                <div><span class="sys-tile-val mono" style="color:#c084fc">${memPct}%</span><span class="sys-tile-title">Memory</span></div>
+                <span class="sys-tile-sub mono">${formatBytes(s.memory.used)} / ${formatBytes(s.memory.total)}</span>
+              </div>
+              <div class="sparkline">${renderSparklineHtml(sysHistory.mem, 100, '#9333ea')}</div>
+              <div class="sys-tile-foot"><span>FREE <strong>${formatBytes(s.memory.free)}</strong></span><span>SWAP <strong>${formatBytes(s.memory.swap)}</strong></span></div>
+            </div>
+
+            <div class="sys-tile">
+              <div class="sys-tile-top">
+                <div><span class="sys-tile-val mono" style="color:#34d399">${formatBytes(rxRate)}/s</span><span class="sys-tile-title">Network</span></div>
+                <span class="sys-tile-sub mono">↑ ${formatBytes(txRate)}/s</span>
+              </div>
+              <div class="sparkline">${renderSparklineHtml(sysHistory.net, maxNetHist, '#10b981')}</div>
+              <div class="sys-tile-foot"><span>IP <strong>${escapeHtml(s.network.localIp)}</strong></span><span>RX <strong>${formatBytes(s.network.rxBytes)}</strong></span></div>
+            </div>
+
+            <div class="sys-tile">
+              <div class="sys-tile-top">
+                <div><span class="sys-tile-val mono" style="color:#fbbf24">${s.battery.percent !== null ? `${battPct}%` : '-'}</span><span class="sys-tile-title">Battery</span></div>
+                <span class="sys-tile-sub">${escapeHtml(s.battery.status)}${s.battery.timeLeft !== '-' ? ` · ${s.battery.timeLeft}` : ''}</span>
+              </div>
+              <div class="sys-bar-bg"><div class="sys-bar-fill" style="width:${battPct}%; background:#eab308;"></div></div>
+              <div class="sys-tile-foot">
+                <span>HEALTH <strong>${s.battery.healthPct ?? '-'}%</strong></span>
+                <span>CYCLES <strong>${s.battery.cycleCount ?? '-'}</strong></span>
+                <span>DRAW <strong>${s.battery.watts !== null ? `${s.battery.watts} W` : '-'}</strong></span>
+              </div>
+            </div>
+
+            <div class="sys-tile">
+              <div class="sys-tile-top">
+                <div><span class="sys-tile-val mono" style="color:#38bdf8">${s.cpu.load[0]}</span><span class="sys-tile-title">Load Average</span></div>
+                <span class="sys-tile-sub mono">${s.cpu.load[1]} · ${s.cpu.load[2]}</span>
+              </div>
+              <div class="sys-tile-foot" style="margin-top:auto;">
+                <span>1 MIN <strong>${s.cpu.load[0]}</strong></span>
+                <span>5 MIN <strong>${s.cpu.load[1]}</strong></span>
+                <span>15 MIN <strong>${s.cpu.load[2]}</strong></span>
+              </div>
+            </div>
+
+            <div class="sys-tile">
+              <div class="sys-tile-top">
+                <div><span class="sys-tile-val mono" style="color:#fb7185">${stoPct}%</span><span class="sys-tile-title">Storage</span></div>
+                <span class="sys-tile-sub mono">${diskMbps.toFixed(1)} MB/s</span>
+              </div>
+              <div class="sys-bar-bg"><div class="sys-bar-fill" style="width:${stoPct}%; background:#e11d48;"></div></div>
+              <div class="sys-tile-foot">
+                <span>USED <strong>${formatBytes(s.storage.used)}</strong></span>
+                <span>IOPS <strong>${diskIops}</strong></span>
+                <span>FREE <strong>${formatBytes(s.storage.free)}</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="proc-panel">
+            <div class="proc-panel-hdr">
+              <strong>${(s.processes || []).length} ranked PROCESSES</strong>
+              <span class="mono" style="color:var(--text-muted); font-size:11px;">${escapeHtml(s.cpu.os)} · ${escapeHtml(s.cpu.build)}</span>
+            </div>
+            <div class="table-scroll" style="max-height:320px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:38%;">Process</th>
+                    <th class="text-right" style="width:12%;">PID</th>
+                    <th class="text-right" style="width:22%;">CPU</th>
+                    <th class="text-right" style="width:14%;">Memory</th>
+                    <th class="text-right" style="width:14%;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>${procRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        wrap.querySelectorAll('.btn-quit-proc').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pid = Number(btn.dataset.pid);
+            const name = btn.dataset.name;
+            confirmAction(
+              `Quit ${name}?`,
+              `Mengirim sinyal SIGTERM ke proses "${name}" (PID ${pid}).`,
+              'Quit Process',
+              async () => {
+                try {
+                  const r = await fetch('/api/kill-process', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pid })
+                  });
+                  const d = await r.json();
+                  if (!r.ok) throw new Error(d.error || 'Gagal menghentikan proses');
+                  loadSystemInfo();
+                } catch (err) { alert('Gagal Quit: ' + err.message); }
+              }
+            );
+          });
+        });
+      } catch (err) {
+        if (currentAppMode === 'system') {
+          wrap.innerHTML = `<p style="color:#fb7185">${escapeHtml(err.message)}</p>`;
+        }
+      }
+    }
+
+    // ==================== IPHONE USB TAB ====================
+    let iosFiles = [];
+    let iosFilter = 'all';
+    let iosSelected = new Set();
+
+    async function loadIosStatus() {
+      const card = document.getElementById('iosDeviceCard');
+      const scanBtn = document.getElementById('btnIosScan');
+      card.innerHTML = `<div class="this-mac-row"><span>Status</span><span class="mono">Mengecek USB...</span></div>`;
+      try {
+        const res = await fetch('/api/ios/status');
+        const st = await res.json();
+        if (!st.available) {
+          scanBtn.style.display = 'none';
+          card.innerHTML = `<div class="this-mac-row"><span>Status</span><span style="color:#fb7185;">pymobiledevice3 tidak aktif</span></div>`;
+          return;
+        }
+        if (!st.connected) {
+          scanBtn.style.display = 'none';
+          const msg = st.needsTrust ? 'Tap "Trust" di layar iPhone' : 'iPhone belum terhubung';
+          card.innerHTML = `<div class="this-mac-row"><span>Status</span><span style="color:#fbbf24;">${msg}</span></div>`;
+          return;
+        }
+        const d = st.device;
+        scanBtn.style.display = 'flex';
+        card.innerHTML = `
+          <div class="this-mac-row"><span>Device</span><span class="mono">${escapeHtml(d.name)}</span></div>
+          <div class="this-mac-row"><span>iOS</span><span class="mono">${escapeHtml(d.iosVersion)}</span></div>
+          <div class="this-mac-row"><span>Terpakai</span><span class="mono">${formatBytes(d.usedBytes)} / ${formatBytes(d.totalBytes)}</span></div>
+          <div class="this-mac-row"><span>Kosong</span><span class="mono" style="color:#34d399;">${formatBytes(d.freeBytes)}</span></div>
+          <div class="this-mac-row"><span>Baterai</span><span class="mono">${d.batteryPct ?? '-'}%</span></div>
+        `;
+      } catch (err) {
+        card.innerHTML = `<div class="this-mac-row"><span>Error</span><span style="color:#fb7185;">${escapeHtml(err.message)}</span></div>`;
+      }
+    }
+
+    async function scanIosDcim() {
+      setScanningUI(true, 'Memindai /DCIM iPhone lewat USB...');
+      try {
+        const res = await fetch('/api/ios/scan');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal scan iPhone');
+        iosFiles = data.files.map(([p, sz, mtime]) => {
+          const name = p.split('/').pop();
+          const ext = getExt(name);
+          let kind = 'other';
+          if (['mov', 'mp4', 'm4v'].includes(ext)) kind = 'video';
+          else if (ext === 'png') kind = 'screenshot';
+          else if (['heic', 'heif', 'jpg', 'jpeg'].includes(ext)) kind = 'photo';
+          return { name, path: p, size: sz, kind, lastModified: mtime };
+        }).sort((a, b) => b.size - a.size);
+        iosSelected.clear();
+        document.getElementById('iosEmptyBanner').style.display = 'none';
+        document.getElementById('iosTableWrap').style.display = 'block';
+        renderIosTable();
+      } catch (err) {
+        alert('Gagal scan iPhone: ' + err.message);
+      } finally {
+        setScanningUI(false);
+      }
+    }
+
+    function getFilteredIosFiles() {
+      if (iosFilter === 'all') return iosFiles;
+      if (iosFilter === 'dup') {
+        const counts = new Map();
+        for (const f of iosFiles) counts.set(f.size, (counts.get(f.size) || 0) + 1);
+        return iosFiles.filter(f => f.size > 0 && counts.get(f.size) >= 2);
+      }
+      return iosFiles.filter(f => f.kind === iosFilter);
+    }
+
+    function updateIosActionButtons() {
+      const bBtn = document.getElementById('btnIosBackup');
+      const dBtn = document.getElementById('btnIosDelete');
+      if (iosSelected.size > 0) {
+        const sum = Array.from(iosSelected).reduce((s, f) => s + f.size, 0);
+        bBtn.textContent = `Backup ke Downloads (${iosSelected.size} · ${formatBytes(sum)})`;
+        dBtn.textContent = `Hapus dari iPhone (${iosSelected.size})`;
+        bBtn.style.display = 'inline-block';
+        dBtn.style.display = 'inline-block';
+      } else {
+        bBtn.style.display = 'none';
+        dBtn.style.display = 'none';
+      }
+    }
+
+    function renderIosTable() {
+      const list = getFilteredIosFiles();
+      const total = list.reduce((s, f) => s + f.size, 0);
+      document.getElementById('iosTitle').textContent = `iPhone Media (${list.length.toLocaleString()} file)`;
+      document.getElementById('iosSizeLabel').textContent = formatBytes(total);
+      updateIosActionButtons();
+
+      const tbody = document.getElementById('iosTableBody');
+      tbody.innerHTML = '';
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:28px;">Tidak ada file pada filter ini.</td></tr>`;
+        return;
+      }
+
+      const shown = list.slice(0, 150);
+      for (const f of shown) {
+        const tr = document.createElement('tr');
+        tr.className = 'file-row';
+        const dateStr = f.lastModified ? new Date(f.lastModified).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+        const tagClass = f.kind === 'video' ? 'tag-video' : f.kind === 'screenshot' ? 'tag-doc' : f.kind === 'photo' ? 'tag-image' : 'tag-other';
+
+        tr.innerHTML = `
+          <td style="padding-right:4px;"><input type="checkbox" class="ios-cb" ${iosSelected.has(f) ? 'checked' : ''} style="accent-color:var(--accent); cursor:pointer;" /></td>
+          <td><div class="file-cell"><span class="file-name">${escapeHtml(f.name)}</span><span class="file-path mono">${escapeHtml(f.path)}</span></div></td>
+          <td><span class="cat-tag ${tagClass}">${f.kind.toUpperCase()}</span></td>
+          <td class="text-right mono">${formatBytes(f.size)}</td>
+          <td class="text-right mono" style="color:var(--text-secondary);font-size:12px;">${dateStr}</td>
+        `;
+        const cb = tr.querySelector('.ios-cb');
+        cb.addEventListener('click', (e) => e.stopPropagation());
+        cb.addEventListener('change', () => {
+          if (cb.checked) iosSelected.add(f);
+          else iosSelected.delete(f);
+          updateIosActionButtons();
+        });
+        tr.addEventListener('click', () => openIosPreview(f));
+        tbody.appendChild(tr);
+      }
+
+      const sa = document.getElementById('iosSelectAll');
+      sa.checked = false;
+      sa.onchange = () => {
+        tbody.querySelectorAll('.ios-cb').forEach((cb, i) => {
+          cb.checked = sa.checked;
+          if (sa.checked) iosSelected.add(shown[i]);
+          else iosSelected.delete(shown[i]);
+        });
+        updateIosActionButtons();
+      };
+    }
+
+    function openIosPreview(file) {
+      const backdrop = document.getElementById('previewBackdrop');
+      const body = document.getElementById('previewBody');
+      document.getElementById('previewBadge').className = 'cat-tag tag-image';
+      document.getElementById('previewBadge').textContent = file.kind.toUpperCase();
+      document.getElementById('previewTitle').textContent = file.name;
+      document.getElementById('previewMeta').textContent = formatBytes(file.size);
+      document.getElementById('previewFinderBtn').style.display = 'none';
+      document.getElementById('previewTrashBtn').style.display = 'none';
+      document.getElementById('previewCopyBtn').onclick = () => navigator.clipboard.writeText(file.path);
+
+      const MAX_IOS_PREVIEW_BYTES = 50 * 1000 * 1000; // 50 MB cap so large USB videos don't fill Mac SSD/RAM
+      if (file.size > MAX_IOS_PREVIEW_BYTES) {
+        body.innerHTML = `
+          <div class="preview-fallback">
+            <strong>Video terlalu besar untuk preview instan (${formatBytes(file.size)})</strong>
+            <span class="mono">${escapeHtml(file.path)}</span>
+            <span>Menarik file &gt; 50 MB lewat USB ke cache sementara bisa memenuhi RAM dan sisa SSD Mac. Gunakan tombol <strong>Backup ke Downloads</strong> atau buka lewat app <strong>Image Capture</strong> macOS.</span>
+          </div>`;
+        backdrop.classList.add('open');
+        return;
+      }
+
+      const url = `/api/ios/file?path=${encodeURIComponent(file.path)}`;
+      if (file.kind === 'video') body.innerHTML = `<video src="${url}" controls autoplay muted playsinline></video>`;
+      else if (file.kind === 'photo' || file.kind === 'screenshot') body.innerHTML = `<img src="${url}" alt="${escapeHtml(file.name)}" />`;
+      else body.innerHTML = `<div class="preview-fallback"><strong>${escapeHtml(file.name)}</strong><span class="mono">${escapeHtml(file.path)}</span></div>`;
+      backdrop.classList.add('open');
+    }
+
+    document.getElementById('btnIosCheck').addEventListener('click', loadIosStatus);
+    document.getElementById('btnIosScan').addEventListener('click', scanIosDcim);
+    document.querySelectorAll('#iosFilterList .cat-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        iosFilter = btn.dataset.iosf;
+        document.querySelectorAll('#iosFilterList .cat-item').forEach(b => b.classList.toggle('active', b === btn));
+        if (iosFiles.length) renderIosTable();
+      });
+    });
+
+    document.getElementById('btnIosBackup').addEventListener('click', async () => {
+      const paths = Array.from(iosSelected).map(f => f.path);
+      if (!paths.length) return;
+      setScanningUI(true, `Menyalin ${paths.length} file ke ~/Downloads/iPhone-Backup...`);
+      try {
+        const res = await fetch('/api/ios/export', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths, destDir: '~/Downloads/iPhone-Backup' })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || 'Gagal backup');
+        alert(`Berhasil menyalin ${d.count} file ke ${d.destDir}`);
+      } catch (err) {
+        alert('Gagal backup: ' + err.message);
+      } finally {
+        setScanningUI(false);
+      }
+    });
+
+    document.getElementById('btnIosDelete').addEventListener('click', () => {
+      const targets = Array.from(iosSelected);
+      if (!targets.length) return;
+      const sum = targets.reduce((s, f) => s + f.size, 0);
+      confirmAction(
+        'Hapus File dari iPhone?',
+        `${targets.length} file (${formatBytes(sum)}) akan dihapus langsung dari iPhone via USB.`,
+        'Hapus dari iPhone',
+        async () => {
+          setScanningUI(true, 'Menghapus file dari iPhone...');
+          try {
+            const res = await fetch('/api/ios/delete', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ paths: targets.map(f => f.path) })
+            });
+            const d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'Gagal menghapus');
+            const delSet = new Set(d.deleted || []);
+            iosFiles = iosFiles.filter(f => !delSet.has(f.path));
+            iosSelected.clear();
+            renderIosTable();
+            if (d.errors && d.errors.length) {
+              alert(`Sebagian file tidak dapat dihapus oleh iOS:\n${d.errors.slice(0, 5).join('\n')}`);
+            }
+          } catch (err) {
+            alert('Gagal: ' + err.message);
+          } finally {
+            setScanningUI(false);
+          }
+        }
+      );
+    });
+
+    // ==================== SERVER MODE ====================
+    document.getElementById('btnCancelScan').addEventListener('click', () => {
+      if (scanAbortController) { scanAbortController.abort(); scanAbortController = null; }
+      setScanningUI(false);
+    });
+
+    async function revealInFinder(fullPath) {
+      try {
+        await fetch('/api/reveal', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: fullPath })
+        });
+      } catch {}
+    }
+
+    async function scanServerPath(targetPath, forceRefresh = false) {
+      if (!targetPath) return;
+      if (scanAbortController) scanAbortController.abort();
+      scanAbortController = new AbortController();
+      setScanningUI(true, forceRefresh ? `Memindai ulang (native): ${targetPath}...` : `Memuat / memindai: ${targetPath}...`);
+      try {
+        const res = await fetch(`/api/scan?path=${encodeURIComponent(targetPath)}&refresh=${forceRefresh ? '1' : '0'}`, { signal: scanAbortController.signal });
+        const cacheStatus = res.headers.get('X-DiskLens-Cache');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memindai folder');
+        activeRootPath = data.rootPath;
+        rootName = data.rootName;
+        dirCount = data.dirCount;
+        localStorage.setItem('disklens_last_path', data.rootPath);
+
+        const cachePill = document.getElementById('cachePill');
+        const btnRescan = document.getElementById('btnRescanCurrent');
+        if (cacheStatus === 'hit' && data.cachedAt) {
+          const tStr = new Date(data.cachedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          cachePill.textContent = `Cache · ${tStr}`;
+          cachePill.style.display = 'inline-flex';
+        } else {
+          cachePill.style.display = 'none';
+        }
+        btnRescan.style.display = 'inline-block';
+        btnRescan.onclick = () => confirmNewScan(`scan ulang "${data.rootName}"`, () => scanServerPath(data.rootPath, true));
+
+        scannedFiles = data.files.map(([relPath, size, mtime]) => {
+          const idx = relPath.lastIndexOf('/');
+          const name = idx === -1 ? relPath : relPath.slice(idx + 1);
+          return { name, path: relPath, size, category: getFileCategory(name), lastModified: mtime };
+        });
+        scanAbortController = null;
+        finishScan(data.elapsed, data.skipped || 0);
+        checkSnapshotDiff(data.rootPath);
+      } catch (err) {
+        scanAbortController = null;
+        setScanningUI(false);
+        if (err.name !== 'AbortError') alert('Error scan server: ' + err.message);
+      }
+    }
+
+    async function initServerMode() {
+      try {
+        const res = await fetch('/api/info');
+        if (!res.ok) return;
+        const info = await res.json();
+        if (!info.server) return;
+        serverInfo = info;
+
+        document.getElementById('serverScanForm').classList.add('active');
+        document.getElementById('quickPaths').classList.add('active');
+        document.getElementById('serverPathInput').value = info.home;
+
+        const btnStop = document.getElementById('btnStopServer');
+        btnStop.style.display = 'inline-block';
+        btnStop.onclick = () => {
+          confirmAction(
+            'Matikan Server DiskLens?',
+            'Server lokal di 127.0.0.1:8765 akan dihentikan. Untuk menyalakan lagi nanti, buka DiskLens.command.',
+            'Stop Server',
+            async () => {
+              if (sysPollTimer) { clearInterval(sysPollTimer); sysPollTimer = null; }
+              if (scanAbortController) { scanAbortController.abort(); scanAbortController = null; }
+              scannedFiles = [];
+              isScanningNow = false;
+              try {
+                await fetch('/api/shutdown', { method: 'POST' });
+              } catch {}
+              document.body.innerHTML = `
+                <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111113;color:#f4f4f5;font-family:var(--font-sans);padding:24px;text-align:center;">
+                  <div style="max-width:400px;background:#18181b;border:1px solid #2a2a31;border-radius:12px;padding:28px;">
+                    <h2 style="font-size:16px;margin-bottom:8px;">Server DiskLens Dihentikan</h2>
+                    <p style="font-size:13px;color:#a1a1aa;line-height:1.5;">Server lokal sudah dimatikan dengan aman. Kamu bisa menutup tab ini sekarang.</p>
+                  </div>
+                </div>`;
+            }
+          );
+        };
+
+        const btnHome = document.getElementById('btnScanHome');
+        const btnFull = document.getElementById('btnScanFullMac');
+        const btnEmptyHome = document.getElementById('btnEmptyScanHome');
+        btnHome.style.display = 'flex';
+        btnFull.style.display = 'flex';
+        btnEmptyHome.style.display = 'inline-flex';
+        btnHome.onclick = () => confirmNewScan(`Home (${info.home})`, () => scanServerPath(info.home));
+        btnFull.onclick = () => confirmNewScan('Full Mac (/)', () => scanServerPath('/'));
+        btnEmptyHome.onclick = () => scanServerPath(info.home);
+
+        const quickWrap = document.getElementById('quickPaths');
+        quickWrap.innerHTML = '';
+        for (const item of info.quickPaths || []) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'q-chip';
+          chip.textContent = item.label;
+          chip.onclick = () => confirmNewScan(`folder "${item.label}"`, () => {
+            document.getElementById('serverPathInput').value = item.path;
+            scanServerPath(item.path);
+          });
+          quickWrap.appendChild(chip);
+        }
+
+        document.getElementById('serverScanForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const target = document.getElementById('serverPathInput').value.trim();
+          if (!target) return;
+          confirmNewScan(`path "${target}"`, () => scanServerPath(target));
+        });
+      } catch {}
+    }
+
+    // =========================================================================
+    // Audit & Organizer Mode (Health, Servers, Orphans, ZIP Verify, Organizer)
+    // =========================================================================
+    let auditActiveSec = 'health';
+    let auditHealthData = null;
+    let auditOrphanData = null;
+    let auditArchiveData = null;
+    let auditOrgPreview = null;
+    let auditHomePath = '';
+    let auditTargetPath = '~/Downloads';
+
+    function showToast(message, isError = false) {
+      let el = document.getElementById('dlToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'dlToast';
+        el.style.cssText = 'position:fixed;bottom:22px;right:22px;z-index:9999;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:500;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,0.45);transition:opacity 0.2s,transform 0.2s;border:1px solid var(--border);background:#18181b;color:#f4f4f5;';
+        document.body.appendChild(el);
+      }
+      el.textContent = message;
+      el.style.borderColor = isError ? '#f43f5e66' : '#10b98166';
+      el.style.background = isError ? '#2a1218' : '#10241c';
+      el.style.color = isError ? '#fda4af' : '#6ee7b7';
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+      }, 3600);
+    }
+
+    function auditCard(title, bodyHtml, badgeHtml = '') {
+      return `
+        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:14px 16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+            <span style="font-weight:600; font-size:13px;">${title}</span>
+            ${badgeHtml}
+          </div>
+          ${bodyHtml}
+        </div>`;
+    }
+
+    function auditBadge(text, color) {
+      return `<span class="mono" style="font-size:11px; padding:2px 8px; border-radius:999px; background:${color}22; color:${color}; border:1px solid ${color}44;">${escapeHtml(text)}</span>`;
+    }
+
+    async function auditReveal(path) {
+      await fetch('/api/reveal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      });
+    }
+
+    async function auditTrash(paths, onDone) {
+      confirmAction(
+        'Pindahkan ke Trash?',
+        `${paths.length} item akan dipindahkan ke Trash macOS (aman, masih bisa dikembalikan).`,
+        'Pindah ke Trash',
+        async () => {
+          const res = await fetch('/api/trash', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paths }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Gagal memindahkan ke Trash', true);
+          showToast(`${data.moved?.length || paths.length} item dipindahkan ke Trash`);
+          if (onDone) onDone();
+        }
+      );
+    }
+
+    async function loadAuditSection(sec, force = false) {
+      auditActiveSec = sec;
+      document.querySelectorAll('#auditSectionList .cat-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.asec === sec);
+      });
+      const wrap = document.getElementById('auditWrap');
+      const titleEl = document.getElementById('auditTitle');
+      const metaEl = document.getElementById('auditMetaLabel');
+
+      if (sec === 'health') {
+        titleEl.textContent = 'Kesehatan Mac & Background Server';
+        if (!auditHealthData || force) {
+          wrap.innerHTML = `<p style="color:var(--text-muted)">Memeriksa snapshot APFS, iCloud Drive, Chrome GPU, CPU, dan server background...</p>`;
+          try {
+            const res = await fetch('/api/audit/mac');
+            auditHealthData = await res.json();
+            if (!res.ok) throw new Error(auditHealthData.error || 'Gagal memuat audit');
+          } catch (err) {
+            wrap.innerHTML = `<p style="color:var(--pink)">Error: ${escapeHtml(err.message)}</p>`;
+            return;
+          }
+        }
+        renderAuditHealth(auditHealthData, metaEl, wrap);
+      } else if (sec === 'orphans') {
+        titleEl.textContent = 'Sisa Aplikasi (Orphaned) & Cache Besar';
+        if (!auditOrphanData || force) {
+          wrap.innerHTML = `<p style="color:var(--text-muted)">Memindai seluruh ~/Library untuk mendeteksi sisa aplikasi yang sudah dihapus & cache besar...</p>`;
+          try {
+            const res = await fetch('/api/audit/orphans');
+            auditOrphanData = await res.json();
+            if (!res.ok) throw new Error(auditOrphanData.error || 'Gagal memindai');
+          } catch (err) {
+            wrap.innerHTML = `<p style="color:var(--pink)">Error: ${escapeHtml(err.message)}</p>`;
+            return;
+          }
+        }
+        renderAuditOrphans(auditOrphanData, metaEl, wrap);
+      } else if (sec === 'archives') {
+        titleEl.textContent = 'Verifikasi Arsip .ZIP vs Folder Ekstrak';
+        if (!auditArchiveData || force) {
+          wrap.innerHTML = `<p style="color:var(--text-muted)">Memverifikasi isi setiap file .zip terhadap folder ekstraknya di ${escapeHtml(auditTargetPath)}...</p>`;
+          try {
+            const res = await fetch(`/api/audit/archives?path=${encodeURIComponent(auditTargetPath)}`);
+            auditArchiveData = await res.json();
+            if (!res.ok) throw new Error(auditArchiveData.error || 'Gagal memverifikasi');
+          } catch (err) {
+            wrap.innerHTML = `<p style="color:var(--pink)">Error: ${escapeHtml(err.message)}</p>`;
+            return;
+          }
+        }
+        renderAuditArchives(auditArchiveData, metaEl, wrap);
+      } else if (sec === 'organize') {
+        titleEl.textContent = 'Rapikan Folder Otomatis (Non-Destruktif)';
+        metaEl.textContent = auditTargetPath;
+        renderAuditOrganize(wrap);
+      }
+    }
+
+    function renderAuditHealth(d, metaEl, wrap) {
+      const pct = d.disk.total ? Math.round((d.disk.used / d.disk.total) * 100) : 0;
+      metaEl.textContent = `${formatBytes(d.disk.free)} bebas • ${d.elapsed}s`;
+
+      document.getElementById('auditSummaryCard').innerHTML = `
+        <div class="this-mac-row"><span>Disk Bebas</span><span class="mono">${formatBytes(d.disk.free)}</span></div>
+        <div class="this-mac-row"><span>Terpakai</span><span class="mono">${pct}%</span></div>
+        <div class="this-mac-row"><span>Load Avg</span><span class="mono">${d.loadAvg[0]}</span></div>
+        <div class="this-mac-row"><span>Low Power</span><span class="mono">${d.lowPowerMode ? 'ON' : 'OFF'}</span></div>
+        <div class="this-mac-row"><span>Chrome GPU</span><span class="mono">${d.chromeHwAccel === null ? 'N/A' : (d.chromeHwAccel ? 'ON' : 'OFF')}</span></div>
+      `;
+
+      const statusGrid = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+          <div style="background:var(--bg-app); border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="color:var(--text-muted); font-size:11px;">Disk Tersedia</div>
+            <div class="mono" style="font-size:16px; font-weight:600; margin-top:2px;">${formatBytes(d.disk.free)}</div>
+            <div style="color:var(--text-secondary); font-size:11px;">${formatBytes(d.disk.used)} / ${formatBytes(d.disk.total)}</div>
+          </div>
+          <div style="background:var(--bg-app); border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="color:var(--text-muted); font-size:11px;">Low Power Mode</div>
+            <div class="mono" style="font-size:16px; font-weight:600; margin-top:2px; color:${d.lowPowerMode ? '#f59e0b' : '#10b981'};">${d.lowPowerMode ? 'AKTIF' : 'MATI'}</div>
+            <div style="color:var(--text-secondary); font-size:11px;">Load: ${d.loadAvg.join(' / ')}</div>
+          </div>
+          <div style="background:var(--bg-app); border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="color:var(--text-muted); font-size:11px;">Chrome GPU Acceleration</div>
+            <div class="mono" style="font-size:16px; font-weight:600; margin-top:2px; color:${d.chromeHwAccel === false ? '#f43f5e' : '#10b981'};">${d.chromeHwAccel === null ? '—' : (d.chromeHwAccel ? 'AKTIF' : 'MATI!')}</div>
+            <div style="color:var(--text-secondary); font-size:11px;">${d.chromeHwAccel === false ? 'Penyebab YouTube/scroll lag' : 'Hardware decode aman'}</div>
+          </div>
+          <div style="background:var(--bg-app); border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="color:var(--text-muted); font-size:11px;">Snapshot Update macOS</div>
+            <div class="mono" style="font-size:16px; font-weight:600; margin-top:2px; color:${d.hasUpdateSnapshot ? '#f43f5e' : '#10b981'};">${d.hasUpdateSnapshot ? 'ADA!' : 'BERSIH'}</div>
+            <div style="color:var(--text-secondary); font-size:11px;">${d.snapshots.length} APFS snapshot</div>
+          </div>
+        </div>`;
+
+      const snapBody = d.snapshots.length
+        ? d.snapshots.map(s => `<div class="mono" style="font-size:11.5px; padding:4px 0; color:${s.includes('MSUPrepareUpdate') ? '#f43f5e' : 'var(--text-secondary)'};">${escapeHtml(s)}</div>`).join('')
+        : `<span style="color:var(--text-secondary); font-size:12px;">Tidak ada APFS local snapshot yang menggantung.</span>`;
+
+      const icloudBody = d.icloudSync.map(it => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <strong>~/${escapeHtml(it.name)}</strong>
+            <span style="margin-left:8px;">${it.synced ? auditBadge('Sync iCloud', '#f59e0b') : auditBadge('Lokal', '#10b981')}</span>
+          </div>
+          <span class="mono">${formatBytes(it.size)}</span>
+        </div>`).join('');
+
+      const assetsBody = d.assetsV2.length
+        ? d.assetsV2.map(a => `
+            <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border); font-size:12px;">
+              <span class="mono">${escapeHtml(a.name)}</span>
+              <span class="mono">${formatBytes(a.size)}</span>
+            </div>`).join('')
+        : `<span style="color:var(--text-secondary); font-size:12px;">Tidak ada aset sistem >= 100 MB.</span>`;
+
+      const tips = [];
+      if (d.hasUpdateSnapshot) tips.push({ color: '#f43f5e', text: 'Ada snapshot update macOS (MSUPrepareUpdate) yang sedang menggantung. Ini sering membuat ruang disk yang baru dikosongkan langsung penuh lagi. Cek System Settings → General → Software Update.' });
+      if (d.chromeHwAccel === false) tips.push({ color: '#f43f5e', text: 'Akselerasi GPU Chrome sedang MATI! Video YouTube/AV1 dan scrolling bakal terasa patah-patah. Nyalakan di chrome://settings/system → Use graphics acceleration when available → Relaunch.' });
+      if (d.lowPowerMode) tips.push({ color: '#f59e0b', text: 'Low Power Mode sedang AKTIF. Kecepatan CPU/GPU dibatasi untuk menghemat baterai — matikan di System Settings → Battery jika Mac terasa berat.' });
+      const bigIcloud = d.icloudSync.filter(x => x.synced && x.size >= 5 * 1000 * 1000 * 1000);
+      for (const ic of bigIcloud) tips.push({ color: '#f59e0b', text: `~/${ic.name} tersinkronisasi ke iCloud Drive dan berukuran ${formatBytes(ic.size)}. Pertimbangkan memindahkan file besar (video/backup) ke ~/Movies atau ~/Pictures agar iCloud ringan.` });
+      const devSrvs = d.servers.filter(s => s.kind === 'dev');
+      if (devSrvs.length) tips.push({ color: '#3b82f6', text: `Ada ${devSrvs.length} dev server aktif di background (${devSrvs.map(s => s.comm + ' ' + s.addr).join(', ')}). Kamu bisa klik Stop di bawah jika sudah tidak dipakai.` });
+      if (d.disk.free < 15 * 1000 * 1000 * 1000) tips.push({ color: '#f43f5e', text: `Sisa disk tinggal ${formatBytes(d.disk.free)}! Sangat disarankan mengosongkan minimal 20–30 GB lewat tab Sisa App & Cache atau Storage.` });
+      const diagHtml = tips.length
+        ? tips.map(t => `<div style="display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border-radius:8px; background:${t.color}14; border:1px solid ${t.color}44; margin-bottom:6px; font-size:12.5px; line-height:1.45;"><span style="color:${t.color}; font-weight:700;">●</span><span>${escapeHtml(t.text)}</span></div>`).join('')
+        : `<div style="padding:10px 12px; border-radius:8px; background:#10b98114; border:1px solid #10b98144; color:#6ee7b7; font-size:12.5px;">✅ Semua indikator utama sehat: tidak ada snapshot update macOS yang macet, Chrome GPU aktif, Low Power Mode mati, dan ruang disk lega (${formatBytes(d.disk.free)}).</div>`;
+
+      const srvBody = d.servers.length
+        ? d.servers.map(s => `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:9px 0; border-bottom:1px solid var(--border);">
+              <div style="min-width:0;">
+                <div>
+                  <strong class="mono">${escapeHtml(s.comm)}</strong>
+                  <span class="mono" style="color:var(--text-muted); font-size:11px;"> PID ${s.pid} • ${escapeHtml(s.addr)}</span>
+                  <span style="margin-left:6px;">${s.kind === 'dev' ? auditBadge('Dev Server', '#3b82f6') : auditBadge('Sistem', '#71717a')}</span>
+                </div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:3px; line-height:1.4;">${escapeHtml(s.reason || '')}</div>
+                ${s.args ? `<div class="mono" style="font-size:10.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:560px; margin-top:2px;">${escapeHtml(s.args)}</div>` : ''}
+              </div>
+              ${s.killable ? `<button class="btn-trash" data-kill-pid="${s.pid}" type="button" style="height:24px; padding:0 10px; flex-shrink:0;">Stop</button>` : ''}
+            </div>`).join('')
+        : `<span style="color:var(--text-secondary); font-size:12px;">Tidak ada server listening terdeteksi.</span>`;
+
+      const cpuBody = d.topCpu.map(p => `
+        <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border); font-size:12px;">
+          <span>${escapeHtml(p.comm)} <span class="mono" style="color:var(--text-muted); font-size:11px;">(PID ${p.pid})</span></span>
+          <span class="mono">${p.cpu.toFixed(1)}% CPU • ${p.mem.toFixed(1)}% RAM</span>
+        </div>`).join('');
+
+      wrap.innerHTML =
+        auditCard('Diagnosis & Saran Otomatis', diagHtml, tips.length ? auditBadge(`${tips.length} catatan`, '#f59e0b') : auditBadge('Sehat', '#10b981')) +
+        auditCard('Ringkasan Real-Time Mac', statusGrid, auditBadge(`dicek ${new Date(d.checkedAt).toLocaleTimeString()}`, '#10b981')) +
+        auditCard('APFS Local Snapshots', snapBody, d.hasUpdateSnapshot ? auditBadge('Perlu Cek Update', '#f43f5e') : auditBadge('Aman', '#10b981')) +
+        auditCard('Status Sinkronisasi iCloud Drive', icloudBody, auditBadge('Desktop & Documents', '#3b82f6')) +
+        auditCard('Server Aktif di Background (lsof)', srvBody, auditBadge(`${devSrvs.length} dev`, '#3b82f6')) +
+        auditCard('Top Proses CPU', cpuBody) +
+        auditCard('/System/Library/AssetsV2 (>= 100 MB)', assetsBody);
+
+      wrap.querySelectorAll('[data-kill-pid]').forEach(btn => {
+        btn.onclick = () => {
+          const pid = Number(btn.dataset.killPid);
+          confirmAction('Hentikan Server?', `Kirim SIGTERM ke proses PID ${pid}?`, 'Stop Server', async () => {
+            const res = await fetch('/api/kill-process', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pid }),
+            });
+            const data = await res.json();
+            if (!res.ok) return showToast(data.error || 'Gagal menghentikan proses', true);
+            showToast(`Proses PID ${pid} dihentikan`);
+            loadAuditSection('health', true);
+          });
+        };
+      });
+    }
+
+    function renderAuditOrphans(d, metaEl, wrap) {
+      metaEl.textContent = `Orphan: ${formatBytes(d.orphanTotal)} • Cache: ${formatBytes(d.cacheTotal)}`;
+      const orphanRows = d.orphans.length
+        ? d.orphans.map(o => `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--border);">
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <strong>${escapeHtml(o.name)}</strong>
+                  ${auditBadge(o.category, '#71717a')}
+                  ${auditBadge(o.safety || 'Cek Dulu', '#f59e0b')}
+                </div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px; line-height:1.4;">${escapeHtml(o.description || '')}</div>
+                <div class="mono" style="font-size:10.5px; color:var(--text-muted); margin-top:3px; word-break:break-all;">${escapeHtml(o.path)} • ${o.fileCount.toLocaleString()} file${o.mtime ? ' • diubah ' + new Date(o.mtime).toLocaleDateString('id-ID') : ''}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                <span class="mono" style="font-weight:600; margin-right:6px;">${formatBytes(o.size)}</span>
+                <button class="btn-finder" data-rev="${escapeHtml(o.path)}" type="button" style="height:24px; padding:0 8px;">Finder</button>
+                <button class="btn-trash" data-tr="${escapeHtml(o.path)}" type="button" style="height:24px; padding:0 8px;">Trash</button>
+              </div>
+            </div>`).join('')
+        : `<span style="color:#10b981; font-size:12.5px;">Mantap! Tidak ada sisa aplikasi (orphaned) &gt;= 500 KB yang terdeteksi.</span>`;
+
+      const cacheRows = d.caches.length
+        ? d.caches.map(c => {
+            const safeColor = c.safety === 'Aman' ? '#10b981' : '#f59e0b';
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--border);">
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <strong>${escapeHtml(c.name)}</strong>
+                  ${auditBadge(c.safety || 'Aman', safeColor)}
+                </div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px; line-height:1.4;">${escapeHtml(c.description || '')}</div>
+                <div class="mono" style="font-size:10.5px; color:var(--text-muted); margin-top:3px; word-break:break-all;">${escapeHtml(c.path)} • ${c.fileCount.toLocaleString()} file</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                <span class="mono" style="font-weight:600; margin-right:6px;">${formatBytes(c.size)}</span>
+                <button class="btn-finder" data-rev="${escapeHtml(c.path)}" type="button" style="height:24px; padding:0 8px;">Finder</button>
+                <button class="btn-trash" data-tr="${escapeHtml(c.path)}" type="button" style="height:24px; padding:0 8px;">Trash</button>
+              </div>
+            </div>`;
+          }).join('')
+        : `<span style="color:var(--text-secondary); font-size:12px;">Tidak ada cache &gt;= 20 MB.</span>`;
+
+      const legendHtml = `<div style="font-size:11.5px; color:var(--text-secondary); line-height:1.5;"><strong>Arti label:</strong> ${auditBadge('Aman', '#10b981')} = murni cache, bisa dibuat ulang otomatis tanpa menghapus data/login. &nbsp; ${auditBadge('Cek Dulu', '#f59e0b')} = bisa jadi masih menyimpan project lama atau binary tool—klik <strong>Finder</strong> dulu kalau ragu. Semua tombol <strong>Trash</strong> memindahkan ke Trash macOS (masih bisa dikembalikan).</div>`;
+
+      wrap.innerHTML =
+        auditCard('Panduan Aman Menghapus', legendHtml) +
+        auditCard(`Sisa Aplikasi yang Sudah Dihapus (${d.orphans.length} item)`, orphanRows, auditBadge(formatBytes(d.orphanTotal), '#f43f5e')) +
+        auditCard(`Cache Besar yang Bisa Dibersihkan (${d.caches.length} item)`, cacheRows, auditBadge(formatBytes(d.cacheTotal), '#f59e0b'));
+
+      wrap.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => auditReveal(b.dataset.rev));
+      wrap.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => auditTrash([b.dataset.tr], () => loadAuditSection('orphans', true)));
+    }
+
+    function renderAuditArchives(d, metaEl, wrap) {
+      metaEl.textContent = `Aman: ${formatBytes(d.verifiedTotal)} • Tahan: ${formatBytes(d.mismatchTotal)}`;
+      const toolbar = `
+        <form id="auditZipForm" style="display:flex; gap:8px; align-items:center;">
+          <input class="search-input" id="auditZipPath" value="${escapeHtml(d.root)}" style="flex:1; padding-left:10px;" />
+          <button class="pill-btn" type="submit" style="width:auto; padding:0 14px;">Verifikasi</button>
+        </form>`;
+
+      const vRows = d.verified.length
+        ? d.verified.map(v => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border);">
+              <div style="min-width:0;">
+                <div><strong>${escapeHtml(v.name)}</strong> ${auditBadge('100% Lengkap', '#10b981')}</div>
+                <div class="mono" style="font-size:11px; color:var(--text-muted);">${v.zipFiles} file unik sudah ada di ${escapeHtml(v.folder)}/</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                <span class="mono">${formatBytes(v.size)}</span>
+                <button class="btn-trash" data-tr="${escapeHtml(v.path)}" type="button" style="height:24px; padding:0 8px;">Trash</button>
+              </div>
+            </div>`).join('')
+        : `<span style="color:var(--text-secondary); font-size:12px;">Tidak ada file .zip yang duplikat dengan foldernya di sini.</span>`;
+
+      const mRows = d.mismatch.length
+        ? d.mismatch.map(m => `
+            <div style="padding:7px 0; border-bottom:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span><strong>${escapeHtml(m.name)}</strong> ${auditBadge(`Kurang ${m.missingCount} file`, '#f43f5e')}</span>
+                <span class="mono">${formatBytes(m.size)}</span>
+              </div>
+              <div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:2px;">Folder: ${escapeHtml(m.folder)}/ • Contoh hilang: ${escapeHtml((m.missingSample || []).join(', '))}</div>
+            </div>`).join('')
+        : `<span style="color:#10b981; font-size:12px;">Tidak ada mismatch.</span>`;
+
+      wrap.innerHTML =
+        auditCard('Lokasi Scan ZIP', toolbar) +
+        auditCard(`Terverifikasi 100% Aman Dihapus (${d.verified.length})`, vRows, auditBadge(formatBytes(d.verifiedTotal), '#10b981')) +
+        auditCard(`Ditahan — Isi Tidak Lengkap (${d.mismatch.length})`, mRows, auditBadge(formatBytes(d.mismatchTotal), '#f43f5e'));
+
+      document.getElementById('auditZipForm').onsubmit = (e) => {
+        e.preventDefault();
+        auditTargetPath = document.getElementById('auditZipPath').value.trim() || '~/Downloads';
+        loadAuditSection('archives', true);
+      };
+      wrap.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => auditTrash([b.dataset.tr], () => loadAuditSection('archives', true)));
+    }
+
+    function renderAuditOrganize(wrap) {
+      const quickChips = ['~/Downloads', '~/Desktop', '~/Documents', '~/Movies']
+        .map(p => `<button class="q-chip" data-orgq="${p}" type="button">${p.replace('~/', '')}</button>`).join('');
+      const formHtml = `
+        <form id="auditOrgForm" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:11.5px; color:var(--text-muted);">Pilih cepat:</span>
+            ${quickChips}
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input class="search-input" id="auditOrgPath" value="${escapeHtml(auditTargetPath)}" style="flex:1; padding-left:10px;" />
+            <button class="pill-btn" type="submit" style="width:auto; padding:0 14px;">Preview</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+            <input type="checkbox" id="auditOrgSplit" checked style="accent-color:var(--accent);" />
+            Pecah otomatis ke subfolder (PDF, Word, Excel &amp; CSV, PNG, Foto, Web, Database, dll.)
+          </label>
+          <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">
+            ℹ️ <strong>Cara kerja aman:</strong> tidak ada file yang dihapus (kecuali folder benar-benar kosong). Jika ada nama file yang sama, otomatis dinamai ulang <code>nama (1).ext</code>. Kamu bisa melihat <strong>daftar persis nama file</strong> di bawah sebelum klik <strong>Terapkan</strong>.
+          </div>
+        </form>`;
+
+      let previewHtml = `<span style="color:var(--text-secondary); font-size:12px;">Klik <strong>Preview</strong> dulu untuk melihat daftar file dan folder tujuan sebelum memindahkan apa pun.</span>`;
+      if (auditOrgPreview) {
+        const icloudWarn = auditOrgPreview.icloudSynced
+          ? `<div style="padding:8px 10px; border-radius:8px; background:#f59e0b18; border:1px solid #f59e0b44; color:#fcd34d; font-size:12px; margin-bottom:10px;">⚠️ Folder ini tersinkronisasi <strong>iCloud Drive</strong>. Pemindahan masih aman, tapi perubahan struktur akan ikut disinkronkan ke iCloud.</div>`
+          : '';
+        if (auditOrgPreview.totalFiles === 0 && auditOrgPreview.totalDirs === 0 && auditOrgPreview.emptyDirs.length === 0) {
+          previewHtml = icloudWarn + `<span style="color:#10b981; font-size:12.5px;">✅ Folder ini sudah rapi! Tidak ada file lepas untuk dipindahkan.</span>`;
+        } else {
+          const rows = auditOrgPreview.groups.map(g => {
+            const sampleList = (g.samples || []).map(nm => `<div class="mono" style="font-size:11px; color:var(--text-secondary); padding:2px 0;">• ${escapeHtml(nm)}</div>`).join('');
+            const more = g.count > (g.samples || []).length ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">...dan ${g.count - g.samples.length} item lainnya</div>` : '';
+            return `
+              <details open style="padding:6px 0; border-bottom:1px solid var(--border);">
+                <summary style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-size:12.5px; list-style:none;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="event.stopPropagation();">
+                    <input type="checkbox" class="audit-org-chk" data-target="${escapeHtml(g.target)}" checked style="accent-color:var(--accent); cursor:pointer;" />
+                    <strong class="mono" style="color:var(--accent);">${escapeHtml(g.target)}/</strong>
+                  </label>
+                  <span class="mono">${g.count} item${g.size ? ' • ' + formatBytes(g.size) : ''}</span>
+                </summary>
+                <div style="padding:6px 0 2px 24px;">${sampleList}${more}</div>
+              </details>`;
+          }).join('');
+          const emptyNote = auditOrgPreview.emptyDirs.length
+            ? `<label style="display:flex; align-items:flex-start; gap:8px; margin-top:10px; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+                <input type="checkbox" id="auditOrgRemoveEmpty" checked style="accent-color:var(--accent); margin-top:2px;" />
+                <span>Hapus <strong>${auditOrgPreview.emptyDirs.length} folder kosong</strong>: <span class="mono" style="color:var(--text-muted);">${escapeHtml(auditOrgPreview.emptyDirs.join(', '))}</span></span>
+              </label>`
+            : '';
+          previewHtml = icloudWarn + `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:var(--text-secondary);">
+              <span>Rencana untuk <strong class="mono">${escapeHtml(auditOrgPreview.root)}</strong>: <strong>${auditOrgPreview.totalFiles} file</strong>, <strong>${auditOrgPreview.totalDirs} folder lama</strong>, <strong>${auditOrgPreview.emptyDirs.length} folder kosong</strong>.</span>
+              <button class="btn-finder" id="btnAuditOrgToggleAll" type="button" style="height:24px; padding:0 10px; flex-shrink:0;">Pilih / Batal Semua</button>
+            </div>
+            ${rows}
+            ${emptyNote}
+            <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+              <button class="pill-btn pill-white" id="btnAuditOrgApply" type="button" style="width:auto; padding:0 16px;">Terapkan yang Dipilih</button>
+              <button class="btn-finder" id="btnAuditOrgFinder" type="button" style="height:30px; padding:0 12px;">Buka di Finder</button>
+            </div>`;
+        }
+      }
+
+      wrap.innerHTML =
+        auditCard('Pilih Folder untuk Dirapikan (Tanpa Angka, Non-Destruktif)', formHtml) +
+        auditCard('Rencana Pengelompokan (Preview Detail)', previewHtml);
+
+      wrap.querySelectorAll('[data-orgq]').forEach(ch => {
+        ch.onclick = () => {
+          auditTargetPath = ch.dataset.orgq;
+          document.getElementById('auditOrgPath').value = auditTargetPath;
+          auditOrgPreview = null;
+          document.getElementById('auditOrgForm').requestSubmit();
+        };
+      });
+
+      const finderBtn = document.getElementById('btnAuditOrgFinder');
+      if (finderBtn && auditOrgPreview) finderBtn.onclick = () => auditReveal(auditOrgPreview.root);
+
+      document.getElementById('auditOrgForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const p = document.getElementById('auditOrgPath').value.trim();
+        const split = document.getElementById('auditOrgSplit').checked;
+        auditTargetPath = p;
+        const res = await fetch('/api/audit/organize-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: p, splitSubfolders: split }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Gagal membuat preview', true);
+        auditOrgPreview = data;
+        renderAuditOrganize(wrap);
+      };
+
+      const toggleAllBtn = document.getElementById('btnAuditOrgToggleAll');
+      if (toggleAllBtn) {
+        toggleAllBtn.onclick = () => {
+          const chks = [...wrap.querySelectorAll('.audit-org-chk')];
+          const allChecked = chks.every(c => c.checked);
+          chks.forEach(c => { c.checked = !allChecked; });
+        };
+      }
+
+      const applyBtn = document.getElementById('btnAuditOrgApply');
+      if (applyBtn) {
+        applyBtn.onclick = async () => {
+          const split = document.getElementById('auditOrgSplit').checked;
+          const selectedTargets = [...wrap.querySelectorAll('.audit-org-chk:checked')].map(c => c.dataset.target);
+          const rmEmptyEl = document.getElementById('auditOrgRemoveEmpty');
+          const removeEmptyDirs = rmEmptyEl ? rmEmptyEl.checked : false;
+          if (selectedTargets.length === 0 && !removeEmptyDirs) {
+            return showToast('Pilih minimal 1 kategori untuk dirapikan.', true);
+          }
+          const res = await fetch('/api/audit/organize-apply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: auditOrgPreview.root, splitSubfolders: split, selectedTargets, removeEmptyDirs }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Gagal merapikan', true);
+          showToast(`Selesai! ${data.movedFiles} file, ${data.movedDirs} folder lama dirapikan, ${data.removedEmpty} folder kosong dihapus.`);
+          auditOrgPreview = null;
+          renderAuditOrganize(wrap);
+        };
+      }
+    }
+
+    document.getElementById('btnAuditRefresh').onclick = () => loadAuditSection(auditActiveSec, true);
+    document.querySelectorAll('#auditSectionList .cat-item').forEach(btn => {
+      btn.onclick = () => loadAuditSection(btn.dataset.asec, false);
+    });
+
+    updateSortArrows();
+    setViewMode(viewMode);
+    initServerMode();
+  </script>
+</body>
+</html>

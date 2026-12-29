@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poster — Donasi Digital dan Kepercayaan Publik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy: #0e2a33;
+      --navy-soft: #153844;
+      --navy-mid: #1f4856;
+      --teal: #0b7a65;
+      --teal-light: #12947b;
+      --teal-tint: #e8f4f0;
+      --coral: #d6633b;
+      --coral-tint: #fbede7;
+      --amber: #c98a2c;
+      --amber-tint: #fbf3e4;
+      --bg: #f5f7f6;
+      --surface: #ffffff;
+      --border: #dde5e3;
+      --text: #102a32;
+      --muted: #50656d;
+      --subtle: #788c93;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      background: #e4e9e8;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* A3 Portrait Canvas: 1240 x 1754 px (ratio 1 : 1.414) */
+    .poster {
+      width: 1240px;
+      height: 1754px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Accent Stripe */
+    .top-stripe {
+      height: 7px;
+      width: 100%;
+      display: flex;
+      flex-shrink: 0;
+    }
+    .top-stripe .s1 { width: 62%; background: var(--teal); }
+    .top-stripe .s2 { width: 22%; background: var(--navy); }
+    .top-stripe .s3 { width: 16%; background: var(--coral); }
+
+    /* HERO HEADER */
+    .hero {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 20px 44px 18px;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .hero-rings {
+      position: absolute;
+      right: -95px;
+      top: -120px;
+      width: 500px;
+      height: 500px;
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a9e0d2;
+      margin-bottom: 14px;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--coral);
+    }
+
+    .hero h1 {
+      font-size: 45px;
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      margin-bottom: 9px;
+      color: #ffffff;
+    }
+
+    .hero h1 span {
+      color: #6cd3ba;
+    }
+
+    .hero-sub {
+      font-size: 15px;
+      line-height: 1.4;
+      color: #d2e0e4;
+      font-weight: 400;
+      max-width: 680px;
+      margin-bottom: 12px;
+    }
+
+    .hero-divider {
+      width: 48px;
+      height: 3.5px;
+      border-radius: 2px;
+      background: var(--coral);
+      margin-bottom: 12px;
+    }
+
+    .authors {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .author {
+      border-left: 2.5px solid var(--teal-light);
+      padding-left: 10px;
+    }
+
+    .author-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f3f8f7;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .author-nim {
+      font-size: 10px;
+      color: #9bb4bc;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hero Mini Visual Card */
+    .hero-visual {
+      background: rgba(18, 56, 68, 0.72);
+      border: 1px solid rgba(108, 211, 186, 0.25);
+      border-radius: 16px;
+      padding: 15px 18px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hv-dots {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .hv-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .hv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6.5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+    }
+    .hv-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .hv-label {
+      color: #c9dbdf;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hv-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hv-ok { background: rgba(108, 211, 186, 0.18); color: #8be5cf; }
+    .hv-warn { background: rgba(214, 99, 59, 0.24); color: #ffb398; }
+
+    /* MAIN CONTENT */
+    .content {
+      padding: 12px 44px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .sec-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .sec-kicker .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+
+    .sec-note {
+      font-size: 10px;
+      color: var(--subtle);
+      font-weight: 500;
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.015em;
+      margin-bottom: 2px;
+    }
+
+    .card-desc {
+      font-size: 10.6px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    /* KPI STRIP */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr 1fr;
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--teal);
+    }
+
+    .kpi.kpi-coral::before { background: var(--coral); }
+    .kpi.kpi-navy::before { background: var(--navy); }
+    .kpi.kpi-dark {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    .kpi.kpi-dark::before { background: var(--coral); }
+
+    .kpi-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      margin-bottom: 4px;
+    }
+    .kpi.kpi-dark .kpi-label { color: #9fc0c9; }
+
+    .kpi-value {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--navy);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi.kpi-teal .kpi-value { color: var(--teal); }
+    .kpi.kpi-dark .kpi-value { color: #ffffff; }
+    .kpi.kpi-dark .kpi-value .accent { color: #ff8f68; }
+
+    .kpi-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+    .kpi.kpi-dark .kpi-sub { color: #bdd0d6; }
+
+    /* MAIN 2-COL GRID */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* BAR CHART */
+    .chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5.5px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 185px 1fr 76px;
+      gap: 10px;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    .chart-row.highlight {
+      background: var(--coral-tint);
+      padding: 6px 8px;
+      border: 1px solid rgba(214, 99, 59, 0.22);
+    }
+
+    .chart-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .chart-row.highlight .chart-label {
+      color: #a44120;
+      font-weight: 700;
+    }
+
+    .bar-track {
+      height: 11px;
+      background: #e9efee;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--teal);
+    }
+    .bar-fill.navy { background: var(--navy); }
+    .bar-fill.amber { background: var(--amber); }
+    .bar-fill.coral { background: var(--coral); }
+
+    .chart-val {
+      font-size: 11px;
+      font-weight: 700;
+      text-align: right;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-row.highlight .chart-val { color: #b54722; }
+
+    .callout-mini {
+      margin-top: 9px;
+      padding: 7px 11px;
+      background: var(--bg);
+      border-left: 3px solid var(--coral);
+      border-radius: 0 8px 8px 0;
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.36;
+    }
+
+    /* THEORY FLOW & EMPIRICAL */
+    .flow-chips {
+      display: grid;
+      grid-template-columns: 1fr 18px 1fr 18px 1fr;
+      align-items: stretch;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .flow-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px;
+    }
+    .flow-box.dark {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .flow-box h4 {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--teal);
+      margin-bottom: 4px;
+    }
+    .flow-box.dark h4 { color: #7ae0c6; }
+
+    .flow-box p {
+      font-size: 10px;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+    .flow-box.dark p { color: #d3e1e6; }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--teal);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .reg-bars {
+      background: var(--teal-tint);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .reg-head strong { font-size: 11.5px; color: var(--navy); }
+    .reg-head span { font-size: 9.8px; color: var(--muted); }
+
+    .beta-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 64px;
+      gap: 10px;
+      align-items: center;
+    }
+    .beta-name { font-size: 11px; font-weight: 600; color: var(--navy); }
+    .beta-track { height: 9px; background: rgba(255,255,255,0.85); border-radius: 999px; overflow: hidden; }
+    .beta-fill { height: 100%; border-radius: 999px; background: var(--teal); }
+    .beta-fill.navy { background: var(--navy); }
+    .beta-val { font-size: 11.5px; font-weight: 800; color: var(--teal); text-align: right; font-variant-numeric: tabular-nums; }
+    .beta-val.navy { color: var(--navy); }
+
+    /* CASE CARDS */
+    .cases-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .case-box {
+      border-radius: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .case-box.coral { border-top: 3px solid var(--coral); }
+    .case-box.amber { border-top: 3px solid var(--amber); }
+
+    .case-tag {
+      display: inline-block;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .case-box.coral .case-tag { background: var(--coral-tint); color: #a74220; }
+    .case-box.amber .case-tag { background: var(--amber-tint); color: #8c5d12; }
+
+    .case-box h4 {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+
+    .case-box p {
+      font-size: 10px;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+
+    .lesson-bar {
+      background: var(--navy);
+      color: #e4eef1;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 10.5px;
+      line-height: 1.38;
+    }
+    .lesson-bar strong { color: #7ae0c6; }
+
+    /* TRIANGLE + ANTICORRUPTION */
+    .fraud-layout {
+      display: grid;
+      grid-template-columns: 184px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .values-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .values-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+    .val-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.2px;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+    .val-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      flex-shrink: 0;
+    }
+    .val-item b { color: var(--navy); }
+    .val-extra {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .val-chip {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--teal);
+      background: var(--teal-tint);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* REGULATION CHIPS */
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .reg-chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .reg-chip .big {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .reg-chip.t .big { color: var(--teal); }
+    .reg-chip.c .big { color: var(--coral); }
+    .reg-chip .lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 3px;
+    }
+    .reg-chip .src {
+      font-size: 9px;
+      color: var(--subtle);
+      margin-top: 1px;
+    }
+
+    /* CENTERPIECE: 5-STAGE MODEL */
+    .model-band {
+      background: var(--navy);
+      border-radius: 18px;
+      padding: 15px 20px 15px;
+      color: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .model-band-bg {
+      position: absolute;
+      right: 18px;
+      bottom: -24px;
+      font-size: 118px;
+      font-weight: 800;
+      color: rgba(108, 211, 186, 0.055);
+      line-height: 1;
+      pointer-events: none;
+      letter-spacing: -0.05em;
+    }
+
+    .model-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 13px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .model-kicker {
+      font-size: 9.8px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #7ae0c6;
+      margin-bottom: 3px;
+    }
+
+    .model-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .model-sub {
+      font-size: 10.5px;
+      color: #b7ccd3;
+      max-width: 390px;
+      text-align: right;
+      line-height: 1.34;
+    }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stage-card {
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-top {
+      padding: 9px 12px;
+      color: #ffffff;
+      background: var(--navy-mid);
+    }
+    .stage-card.s2 .stage-top { background: #14545c; }
+    .stage-card.s3 .stage-top { background: var(--teal); }
+    .stage-card.s4 .stage-top { background: #13937a; }
+    .stage-card.s5 .stage-top { background: var(--coral); }
+
+    .stage-num {
+      font-size: 18px;
+      font-weight: 800;
+      opacity: 0.9;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .stage-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .stage-body {
+      padding: 9px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 7px;
+    }
+
+    .stage-action {
+      font-size: 10px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .stage-proof {
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      font-size: 9.5px;
+      line-height: 1.28;
+    }
+    .stage-proof span {
+      display: block;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 1.5px;
+    }
+    .stage-card.s5 .stage-proof span { color: var(--coral); }
+    .stage-proof strong { color: var(--navy); font-weight: 700; }
+
+    /* BOTTOM SECTION: CHECKLIST + REKOMENDASI */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 0.86fr 1.14fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .checklist-card {
+      background: var(--teal-tint);
+      border: 1px solid #cae5dc;
+      border-radius: 15px;
+      padding: 12px 16px;
+    }
+
+    .chk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .chk-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #d5e9e2;
+      border-radius: 9px;
+      padding: 5.5px 10px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+
+    .chk-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .conclusion-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .conclusion-quote {
+      border-left: 3.5px solid var(--coral);
+      padding-left: 12px;
+      font-size: 12.2px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--navy);
+    }
+
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .rec-col {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      border-top: 3px solid var(--navy);
+    }
+    .rec-col.t { border-top-color: var(--teal); }
+    .rec-col.c { border-top-color: var(--coral); }
+
+    .rec-col h4 {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .rec-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4.5px;
+    }
+
+    .rec-col li {
+      font-size: 9.8px;
+      color: var(--muted);
+      line-height: 1.32;
+      padding-left: 12px;
+      position: relative;
+    }
+
+    .rec-col li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--teal);
+    }
+    .rec-col.c li::before { color: var(--coral); }
+
+    /* FOOTER */
+    .footer {
+      padding: 10px 44px 12px;
+      border-top: 1px solid var(--border);
+      background: #eef2f1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      flex-shrink: 0;
+    }
+
+    .footer-refs {
+      font-size: 8.4px;
+      color: var(--muted);
+      line-height: 1.32;
+      max-width: 810px;
+    }
+    .footer-refs b { color: var(--navy); }
+
+    .footer-meta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .footer-meta .inst {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .footer-meta .sub {
+      font-size: 9px;
+      color: var(--subtle);
+      margin-top: 2px;
+    }
+
+    @media print {
+      @page {
+        size: 1240px 1754px;
+        margin: 0;
+      }
+      html, body {
+        width: 1240px;
+        height: 1754px;
+        padding: 0;
+        margin: 0;
+        background: none;
+      }
+      .poster {
+        width: 1240px;
+        height: 1754px;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article class="poster">
+    <!-- Top Accent Bar -->
+    <div class="top-stripe">
+      <div class="s1"></div>
+      <div class="s2"></div>
+      <div class="s3"></div>
+    </div>
+
+    <!-- HERO HEADER -->
+    <header class="hero">
+      <!-- Subtle Concentric Rings -->
+      <svg class="hero-rings" viewBox="0 0 500 500" fill="none">
+        <circle cx="250" cy="250" r="110" stroke="#6cd3ba" stroke-opacity="0.14" stroke-width="1" />
+        <circle cx="250" cy="250" r="165" stroke="#6cd3ba" stroke-opacity="0.1" stroke-width="1" />
+        <circle cx="250" cy="250" r="220" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1" />
+      </svg>
+
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow-pill">
+            <span class="eyebrow-dot"></span>
+            Telaah Literatur • Pendidikan Antikorupsi
+          </div>
+          <h1>Donasi Digital &amp;<br /><span>Kepercayaan Publik</span></h1>
+          <p class="hero-sub">
+            Meninjau Transparansi Penggalangan Dana sebagai Upaya Mencegah Perilaku Koruptif di Kalangan Mahasiswa
+          </p>
+          <div class="hero-divider"></div>
+          <div class="authors">
+            <div class="author">
+              <div class="author-name">Nabella Rahmatus Sania</div>
+              <div class="author-nim">NIM 103112430002</div>
+            </div>
+            <div class="author">
+              <div class="author-name">Chilya Fadhilatin Nisa</div>
+              <div class="author-nim">NIM 103112430010</div>
+            </div>
+            <div class="author">
+              <div class="author-name">Inayah Najmi Zakia</div>
+              <div class="author-nim">NIM 103112430013</div>
+            </div>
+            <div class="author">
+              <div class="author-name">Syahla Kheisya Mayastria</div>
+              <div class="author-nim">NIM 103112430018</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimalist Snapshot Card -->
+        <aside class="hero-visual">
+          <div class="hv-dots">
+            <span style="background: #d6633b"></span>
+            <span style="background: #c98a2c"></span>
+            <span style="background: #6cd3ba"></span>
+          </div>
+          <div class="hv-row">
+            <span class="hv-label">Tujuan Kampanye</span>
+            <span class="hv-badge hv-ok">100%</span>
+          </div>
+          <div class="hv-row">
+            <span class="hv-label">Rencana &amp; Realisasi</span>
+            <span class="hv-badge hv-ok">75%</span>
+          </div>
+          <div class="hv-row">
+            <span class="hv-label">Informasi Pencairan</span>
+            <span class="hv-badge hv-ok">50%</span>
+          </div>
+          <div class="hv-row">
+            <span class="hv-label">Bukti Guna Dana</span>
+            <span class="hv-badge hv-warn">25% !</span>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+      <!-- KPI STRIP -->
+      <section class="kpi-strip">
+        <div class="kpi kpi-navy">
+          <div class="kpi-label">Dana Terhimpun (Kitabisa)</div>
+          <div class="kpi-value">&gt; Rp5 T</div>
+          <div class="kpi-sub">Selama 10 tahun beroperasi (Adilla &amp; Prasetiyo, 2026)</div>
+        </div>
+        <div class="kpi kpi-teal">
+          <div class="kpi-label">Partisipasi Publik</div>
+          <div class="kpi-value">&gt; 11 Juta</div>
+          <div class="kpi-sub">Donatur aktif pada kampanye sosial &amp; kemanusiaan</div>
+        </div>
+        <div class="kpi kpi-dark">
+          <div class="kpi-label">Jurang Transparansi Platform</div>
+          <div class="kpi-value">100% → <span class="accent">25%</span></div>
+          <div class="kpi-sub">Dari tujuan administratif ke bukti nyata guna dana</div>
+        </div>
+        <div class="kpi kpi-coral">
+          <div class="kpi-label">Metode Kajian</div>
+          <div class="kpi-value" style="font-size: 20px; padding-top: 4px;">Studi Literatur</div>
+          <div class="kpi-sub">Kualitatif naratif (Snyder, 2019) &amp; tematik (Braun &amp; Clarke, 2006)</div>
+        </div>
+      </section>
+
+      <!-- TWO COLUMN ANALYTICS -->
+      <section class="grid-2">
+        <!-- LEFT COLUMN -->
+        <div class="stack">
+          <!-- BAR CHART -->
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-kicker"><span class="num">01</span> Praktik Transparansi Platform</div>
+              <div class="sec-note">n = 8 kampanye Kitabisa</div>
+            </div>
+            <div class="card-title">Semua menjelaskan tujuan, hanya 25% menyertakan bukti</div>
+            <div class="card-desc">Ketersediaan informasi transparansi per tahap (Adilla &amp; Prasetiyo, 2026: 77–78).</div>
+
+            <div class="chart-list">
+              <div class="chart-row">
+                <div class="chart-label">1. Tujuan penggalangan dana</div>
+                <div class="bar-track"><div class="bar-fill navy" style="width: 100%"></div></div>
+                <div class="chart-val">8/8 · 100%</div>
+              </div>
+              <div class="chart-row">
+                <div class="chart-label">2. Rencana penggunaan dana</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 75%"></div></div>
+                <div class="chart-val">6/8 · 75%</div>
+              </div>
+              <div class="chart-row">
+                <div class="chart-label">3. Perkembangan kampanye</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 62.5%"></div></div>
+                <div class="chart-val">5/8 · 62,5%</div>
+              </div>
+              <div class="chart-row">
+                <div class="chart-label">4. Informasi pencairan dana</div>
+                <div class="bar-track"><div class="bar-fill amber" style="width: 50%"></div></div>
+                <div class="chart-val">4/8 · 50%</div>
+              </div>
+              <div class="chart-row">
+                <div class="chart-label">5. Realisasi penggunaan dana</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 75%"></div></div>
+                <div class="chart-val">6/8 · 75%</div>
+              </div>
+              <div class="chart-row">
+                <div class="chart-label">6. Penerima manfaat</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 62.5%"></div></div>
+                <div class="chart-val">5/8 · 62,5%</div>
+              </div>
+              <div class="chart-row highlight">
+                <div class="chart-label">7. Bukti penggunaan dana</div>
+                <div class="bar-track"><div class="bar-fill coral" style="width: 25%"></div></div>
+                <div class="chart-val">2/8 · 25%</div>
+              </div>
+            </div>
+
+            <div class="callout-mini">
+              <b>Titik rawan:</b> setelah dana keluar dari platform. <i>Idris (2025):</i> biaya administrasi &amp; identitas penggalang perorangan belum selalu jelas. (Sampel terbatas pada 1 platform).
+            </div>
+          </div>
+
+          <!-- THEORY + EMPIRICAL -->
+          <div class="card" style="flex: 1;">
+            <div class="sec-head">
+              <div class="sec-kicker"><span class="num">02</span> Landasan Teori &amp; Bukti Empiris</div>
+              <div class="sec-note">Konteks Indonesia</div>
+            </div>
+            <div class="card-title">Transparansi membangun kepercayaan beralasan</div>
+            <div class="card-desc">Bukan sekadar banyak foto, melainkan kualitas informasi yang dapat diuji donatur.</div>
+
+            <div class="flow-chips">
+              <div class="flow-box">
+                <h4>3 Dimensi</h4>
+                <p>Keterungkapan<br />Kejelasan<br />Keakuratan</p>
+              </div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box">
+                <h4>3 Pilar Trust</h4>
+                <p>Kemampuan<br />Niat Baik<br />Integritas</p>
+              </div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-box dark">
+                <h4>Hasil</h4>
+                <p>Kepercayaan beralasan berbasis bukti</p>
+              </div>
+            </div>
+
+            <div class="reg-bars">
+              <div class="reg-head">
+                <strong>Nadya &amp; Riyaldi (2026: 127)</strong>
+                <span>n = 100 mahasiswa • minat donasi</span>
+              </div>
+              <div class="beta-row">
+                <div class="beta-name">Transparansi</div>
+                <div class="beta-track"><div class="beta-fill" style="width: 82%"></div></div>
+                <div class="beta-val">β = 0,457</div>
+              </div>
+              <div class="beta-row">
+                <div class="beta-name">Keamanan</div>
+                <div class="beta-track"><div class="beta-fill navy" style="width: 62%"></div></div>
+                <div class="beta-val navy">β = 0,343</div>
+              </div>
+              <div style="font-size: 9.8px; color: var(--muted); padding-top: 2px;">
+                Kepercayaan terbukti memoderasi keduanya. Didukung <b>Wijayanti (2021)</b> (n = 75): transparansi, kepercayaan, religiusitas &amp; kemudahan berpengaruh positif.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="stack">
+          <!-- CASES -->
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-kicker"><span class="num">03</span> Bukti &amp; Pelajaran Kasus</div>
+              <div class="sec-note">Teori Keagenan</div>
+            </div>
+            <div class="card-title">Niat baik tetap membutuhkan pengawasan</div>
+            <div class="card-desc">Asimetri informasi (Jensen &amp; Meckling, 1976) membuka ruang penyimpangan dana.</div>
+
+            <div class="cases-grid">
+              <div class="case-box coral">
+                <span class="case-tag">Putusan Tk. Pertama</span>
+                <h4>Perkara ACT (2023)</h4>
+                <p>Dua mantan pimpinan dinyatakan bersalah atas penggelapan dana bantuan Boeing (korban Lion Air JT-610). Nama besar tak menggantikan kontrol.</p>
+              </div>
+              <div class="case-box amber">
+                <span class="case-tag">Dugaan • Bukan Terbukti</span>
+                <h4>Polemik Agus Salim (2024)</h4>
+                <p>Donasi ~Rp1,5 M memicu polemik dugaan penggunaan di luar tujuan. Perlu kesepakatan tertulis awal soal biaya &amp; sisa dana.</p>
+              </div>
+            </div>
+
+            <div class="lesson-bar">
+              <strong>Relevansi mahasiswa:</strong> kepanitiaan/UKM kerap bertumpu pada pertemanan &amp; rekening pribadi. Prosedur baku justru melindungi bendahara yang jujur.
+            </div>
+          </div>
+
+          <!-- FRAUD TRIANGLE -->
+          <div class="card">
+            <div class="sec-head">
+              <div class="sec-kicker"><span class="num">04</span> Pencegahan Perilaku Koruptif</div>
+              <div class="sec-note">Cressey (1953)</div>
+            </div>
+            <div class="card-title">Menekan kesempatan &amp; pembenaran</div>
+
+            <div class="fraud-layout" style="margin-top: 8px;">
+              <!-- Minimalist SVG Fraud Triangle -->
+              <svg viewBox="0 0 220 185" width="184" height="155" fill="none">
+                <polygon points="110,20 22,158 198,158" fill="#f5f7f6" stroke="#0e2a33" stroke-width="2" stroke-linejoin="round" />
+                <polygon points="110,20 75,75 145,75" fill="#fbede7" />
+                <polygon points="75,75 22,158 110,158 110,75" fill="#e8f4f0" />
+                <polygon points="145,75 110,75 110,158 198,158" fill="#e8f4f0" />
+                <line x1="110" y1="20" x2="110" y2="158" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 3" />
+                <circle cx="110" cy="116" r="24" fill="#0e2a33" />
+                <text x="110" y="113" text-anchor="middle" fill="#fff" font-size="8" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">RISIKO</text>
+                <text x="110" y="123" text-anchor="middle" fill="#7ae0c6" font-size="6.8" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">CURANG</text>
+
+                <!-- Top Label -->
+                <rect x="64" y="4" width="92" height="22" rx="11" fill="#d6633b" />
+                <text x="110" y="18" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">TEKANAN</text>
+
+                <!-- Bottom Left Label -->
+                <rect x="4" y="154" width="94" height="22" rx="11" fill="#0b7a65" />
+                <text x="51" y="168" text-anchor="middle" fill="#fff" font-size="7.8" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">KESEMPATAN</text>
+
+                <!-- Bottom Right Label -->
+                <rect x="122" y="154" width="94" height="22" rx="11" fill="#0b7a65" />
+                <text x="169" y="168" text-anchor="middle" fill="#fff" font-size="7.8" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">PEMBENARAN</text>
+              </svg>
+
+              <div class="values-wrap">
+                <div class="values-title">9 Nilai Antikorupsi (Puspito dkk., 2011)</div>
+                <div class="val-item"><span class="val-dot"></span><span><b>Kejujuran:</b> sesuai mutasi nyata</span></div>
+                <div class="val-item"><span class="val-dot"></span><span><b>Tanggung Jawab:</b> jawab pertanyaan donatur</span></div>
+                <div class="val-item"><span class="val-dot"></span><span><b>Kedisiplinan:</b> lapor rutin tepat waktu</span></div>
+                <div class="val-item"><span class="val-dot"></span><span><b>Keberanian:</b> lapor kejanggalan</span></div>
+                <div class="val-item"><span class="val-dot"></span><span><b>Keadilan:</b> sesuai kriteria tertulis</span></div>
+                <div class="val-extra">
+                  <span class="val-chip">Kepedulian</span>
+                  <span class="val-chip">Kemandirian</span>
+                  <span class="val-chip">Kerja Keras</span>
+                  <span class="val-chip">Kesederhanaan</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- REGULATION -->
+          <div class="card" style="flex: 1;">
+            <div class="sec-head">
+              <div class="sec-kicker"><span class="num">05</span> Kerangka Regulasi PUB</div>
+              <div class="sec-note">UU 9/1961 • Permensos 8/2024</div>
+            </div>
+            <div class="reg-grid" style="margin-bottom: 9px;">
+              <div class="reg-chip t">
+                <div class="big">10%</div>
+                <div class="lbl">Maks. Biaya Usaha</div>
+                <div class="src">PP No. 29/1980</div>
+              </div>
+              <div class="reg-chip">
+                <div class="big">30 Hari</div>
+                <div class="lbl">Tenggat Laporan</div>
+                <div class="src">Pascapenyaluran</div>
+              </div>
+              <div class="reg-chip c">
+                <div class="big">&gt;500 Jt</div>
+                <div class="lbl">Wajib Audit</div>
+                <div class="src">Akuntan Publik</div>
+              </div>
+            </div>
+            <div style="font-size: 10px; color: var(--muted); line-height: 1.38;">
+              Kelompok mahasiswa umumnya bukan badan hukum — periksa kebutuhan izin &amp; konsultasikan ke kampus sebelum membuka donasi publik.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTERPIECE: 5-STAGE TRANSPARENCY MODEL -->
+      <section class="model-band">
+        <div class="model-band-bg">05</div>
+        <div class="model-header">
+          <div>
+            <div class="model-kicker">06 • Usulan Model Konseptual</div>
+            <div class="model-title">Model Transparansi Lima Tahap bagi Mahasiswa</div>
+          </div>
+          <div class="model-sub">
+            Sintesis indikator platform, regulasi &amp; pencegahan kecurangan. Wajib samarkan data pribadi &amp; libatkan pemeriksa non-pengelola.
+          </div>
+        </div>
+
+        <div class="stages-grid">
+          <div class="stage-card s1">
+            <div class="stage-top">
+              <div class="stage-num">01</div>
+              <div class="stage-name">Perencanaan</div>
+            </div>
+            <div class="stage-body">
+              <div class="stage-action">Tetapkan tujuan, target, jadwal, anggaran, PJ, biaya operasional &amp; aturan sisa dana.</div>
+              <div class="stage-proof">
+                <span>Bukti Diperiksa</span>
+                <strong>Proposal, persetujuan, izin/kerja sama</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-card s2">
+            <div class="stage-top">
+              <div class="stage-num">02</div>
+              <div class="stage-name">Penghimpunan</div>
+            </div>
+            <div class="stage-body">
+              <div class="stage-action">Gunakan rekening atau kanal resmi khusus; catat setiap dana masuk agar tak tercampur.</div>
+              <div class="stage-proof">
+                <span>Bukti Diperiksa</span>
+                <strong>Mutasi rekening &amp; rekap donasi</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-card s3">
+            <div class="stage-top">
+              <div class="stage-num">03</div>
+              <div class="stage-name">Pengelolaan</div>
+            </div>
+            <div class="stage-body">
+              <div class="stage-action">Pisahkan tugas pemberi persetujuan, pemegang kas, dan pencatat transaksi.</div>
+              <div class="stage-proof">
+                <span>Bukti Diperiksa</span>
+                <strong>Formulir pencairan, buku kas, nota</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-card s4">
+            <div class="stage-top">
+              <div class="stage-num">04</div>
+              <div class="stage-name">Pelaporan</div>
+            </div>
+            <div class="stage-body">
+              <div class="stage-action">Umumkan laporan berkala &amp; akhir bernomor bukti unik; samarkan data sensitif.</div>
+              <div class="stage-proof">
+                <span>Bukti Diperiksa</span>
+                <strong>Laporan keuangan &amp; serah terima</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-card s5">
+            <div class="stage-top">
+              <div class="stage-num">05</div>
+              <div class="stage-name">Pemeriksaan</div>
+            </div>
+            <div class="stage-body">
+              <div class="stage-action">Periksa kesesuaian bukti oleh pihak independen &amp; tindak lanjuti aduan publik.</div>
+              <div class="stage-proof">
+                <span>Bukti Diperiksa</span>
+                <strong>Berita acara pemeriksaan</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM GRID: LITERACY CHECKLIST & RECOMMENDATIONS -->
+      <section class="bottom-grid">
+        <div class="checklist-card">
+          <div class="sec-kicker"><span class="num" style="background: var(--teal);">07</span> Literasi Donasi Mahasiswa</div>
+          <div class="card-title" style="margin-top: 6px;">5 Pertanyaan Sebelum Berdonasi</div>
+          <div class="chk-list">
+            <div class="chk-item">
+              <span class="chk-num">1</span>
+              <span>Siapa penyelenggaranya &amp; bagaimana dihubungi?</span>
+            </div>
+            <div class="chk-item">
+              <span class="chk-num">2</span>
+              <span>Untuk siapa dana &amp; apa rincian kebutuhannya?</span>
+            </div>
+            <div class="chk-item">
+              <span class="chk-num">3</span>
+              <span>Rekening atau kanal resmi apa yang digunakan?</span>
+            </div>
+            <div class="chk-item">
+              <span class="chk-num">4</span>
+              <span>Kapan ditutup &amp; kapan laporan diumumkan?</span>
+            </div>
+            <div class="chk-item">
+              <span class="chk-num">5</span>
+              <span>Bagaimana perlakuan biaya &amp; kelebihan dana?</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="conclusion-box">
+          <div>
+            <div class="sec-kicker" style="margin-bottom: 8px;"><span class="num">08</span> Kesimpulan &amp; Rekomendasi</div>
+            <div class="conclusion-quote">
+              “Transparansi adalah fondasi kepercayaan publik. Bila berjalan bersama akuntabilitas melalui model lima tahap, ia efektif mempersempit kesempatan dan pembenaran penyimpangan.”
+            </div>
+          </div>
+
+          <div class="rec-grid">
+            <div class="rec-col">
+              <h4>Organisasi Mahasiswa</h4>
+              <ul>
+                <li>Rekening/kanal khusus</li>
+                <li>Pisah setuju, kas &amp; catat</li>
+                <li>Simpan bukti tiap transaksi</li>
+                <li>Lapor tepat waktu &amp; aman</li>
+              </ul>
+            </div>
+            <div class="rec-col t">
+              <h4>Perguruan Tinggi</h4>
+              <ul>
+                <li>Wajib daftar kegiatan donasi</li>
+                <li>Prosedur &amp; format baku</li>
+                <li>Pemeriksa independen</li>
+                <li>Pelatihan literasi donasi</li>
+              </ul>
+            </div>
+            <div class="rec-col c">
+              <h4>Pengelola Platform</h4>
+              <ul>
+                <li>Wajib unggah bukti dana</li>
+                <li>Biaya admin terbuka jelas</li>
+                <li>Verifikasi identitas individu</li>
+                <li>Lacak hingga penerima</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-refs">
+        <b>Referensi Utama:</b> Adilla &amp; Prasetiyo (2026), <i>JOIPAD</i> • Braun &amp; Clarke (2006) • Briantika (2023), <i>Tirto.id</i> • Cressey (1953) • Heryanto &amp; Sunarjo (2024) • Idris (2025), <i>JATI</i> • Jensen &amp; Meckling (1976), <i>JFE</i> • Mayer, Davis, &amp; Schoorman (1995), <i>AMR</i> • Nadya &amp; Riyaldi (2026), <i>EKOBIS Syariah</i> • Puspito dkk. (2011) • Schnackenberg &amp; Tomlinson (2016), <i>JoM</i> • Snyder (2019), <i>JBR</i> • Wijayanti (2021) • UU 9/1961; PP 29/1980; Permensos 8/2021 jo. 8/2024.
+      </div>
+      <div class="footer-meta">
+        <div class="inst">S1 Teknik Informatika • Telkom University Purwokerto</div>
+        <div class="sub">Desember 2026 • Model konseptual (perlu uji empiris)</div>
+      </div>
+    </footer>
+  </article>
+</body>
+</html>
